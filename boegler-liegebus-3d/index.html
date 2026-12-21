@@ -4,43 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Liegebus 3D-Rundgang</title>
-<meta name="claude:search" content="Interaktiver 3D-Rundgang durch das Innere eines Liegebusses mit Schlafkojen auf zwei Ebenen. Man startet eine automatische Kamerafahrt oder springt zu Stationen wie Einstieg, Gang, Koje, Heck und Fahrerplatz und schaut sich per Ziehen um. Umschaltbar zwischen Nachtfahrt und Tagfahrt.">
+<meta name="claude:search" content="Interaktiver 3D-Rundgang durch einen 14 Meter langen Liegebus mit 26 schwarzen Schlafsesseln mit roten Akzenten, Beinauflagen, Clubtischen und Bordküche. Man startet eine automatische Kamerafahrt oder springt zu Stationen und schaut sich per Ziehen um. Umschaltbar zwischen Tag- und Nachtfahrt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#fff;--glass:rgba(14,16,22,.62);--accent:#ffb347}
+:root{color-scheme:dark;--ink:#fff;--glass:rgba(16,24,40,.66);--accent:#d4102c}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#07080b;color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#101828;color:var(--ink);font:16px/1.4 Poppins,system-ui,sans-serif;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #c:active{cursor:grabbing}
 header{position:fixed;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
-h1{margin:0;font-weight:600;font-size:clamp(20px,3vw,30px);line-height:1.05;text-shadow:0 2px 12px #000}
-header p{margin:4px 0 0;font-size:14px;opacity:.8;text-shadow:0 1px 8px #000}
-#cap{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);max-width:min(560px,90vw);text-align:center;padding:12px 18px;border-radius:14px;background:var(--glass);backdrop-filter:blur(10px);transition:opacity .5s}
-#cap b{display:block;font-size:20px;font-weight:600}
-#cap span{font-size:15px;opacity:.85}
+h1{margin:0;font-weight:600;font-size:clamp(20px,3vw,30px);line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+header p{margin:4px 0 0;font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+#cap{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);width:max-content;max-width:min(560px,90vw);text-align:center;padding:12px 18px;border-radius:14px;background:var(--glass);backdrop-filter:blur(10px);transition:opacity .5s}
+#cap b{display:block;font-size:19px;font-weight:600}
+#cap span{font-size:15px;opacity:.88}
 nav{position:fixed;left:0;right:0;bottom:16px;display:flex;gap:8px;padding:0 16px;overflow-x:auto;scrollbar-width:none;justify-content:safe center}
 nav::-webkit-scrollbar{display:none}
-button{flex:none;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);color:#fff;font:600 15px Outfit,system-ui,sans-serif;cursor:pointer}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button.on{background:var(--accent);color:#1a1206;border-color:var(--accent)}
-#tools{display:flex;gap:8px;pointer-events:auto}
+button{flex:none;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);color:#fff;font:600 14px Poppins,system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.on{background:var(--accent);border-color:var(--accent)}
+#tools{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
 #hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:12px;background:var(--glass);font-size:15px;pointer-events:none;transition:opacity .6s}
-#load{position:fixed;inset:0;display:grid;place-items:center;background:#07080b;font-size:18px;transition:opacity .6s}
-small.note{position:fixed;right:16px;bottom:72px;font-size:13px;opacity:.6}
-@media(max-width:600px){#cap{bottom:120px}#cap b{font-size:17px}small.note{display:none}}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#101828;font-size:18px;transition:opacity .6s}
+@media(max-width:600px){#cap{bottom:76px}#cap b{font-size:16px}#cap span{font-size:14px}header p{display:none}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="3D-Ansicht des Liegebus-Innenraums"></canvas>
 <header>
   <div><h1>Unser Liegebus von innen</h1><p>Ziehen zum Umschauen · Stationen unten antippen</p></div>
-  <div id="tools"><button id="mode" aria-pressed="true">Nachtfahrt</button><button id="play" class="on">Rundgang ▶</button></div>
+  <div id="tools"><button id="mode" aria-pressed="false">Tagfahrt</button><button id="play" class="on">Rundgang ❚❚</button></div>
 </header>
-<div id="cap"><b>Willkommen an Bord</b><span>16 Liegeplätze auf zwei Ebenen</span></div>
+<div id="cap"><b>Willkommen an Bord</b><span>Mercedes-Benz Travego L · 14 m · 26 Schlafsessel</span></div>
 <div id="hint">Ziehen, um sich umzuschauen</div>
 <nav id="nav"></nav>
-<small class="note">Entwurf – Grundriss beispielhaft</small>
 <div id="load">3D-Bus wird geladen …</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -55,13 +53,15 @@ renderer.toneMapping = T.ACESFilmicToneMapping;
 const scene = new T.Scene();
 const cam = new T.PerspectiveCamera(70, 1, 0.05, 100);
 
-// ---------- Maße (Meter) ----------
-const W = 1.22;          // halbe Innenbreite
-const H = 2.15;          // Deckenhöhe
-const AISLE = 0.33;      // halbe Gangbreite
-const Z0 = -6, Z1 = 6;   // vorn / hinten
-const BERTH_START = -3.6, BERTH_LEN = 2.0, BERTHS = 4;
-const LOW = 0.45, UP = 1.25; // Liegeflächenhöhe
+// ---------- Maße (Meter), z: vorn negativ, hinten positiv ----------
+const W = 1.2, H = 2.15;
+const Z0 = -7, Z1 = 6.9;
+const PAIR_X = 0.66;          // Mitte eines Doppelsitzes
+const SEAT_W = 0.47;
+const ROWS = [-4.5, -3.0, -1.5, 0.0];   // 1,5 m Sitzabstand
+const MID_DOOR = 1.35;                  // Mitteltür / Bordküche
+const CLUB = [2.55, 4.45];              // Clubsitze (gegenüber)
+const LAST = 5.95;
 
 // ---------- Texturen ----------
 function tex(w, h, draw, rep){
@@ -72,74 +72,92 @@ function tex(w, h, draw, rep){
   t.anisotropy = 8; return t;
 }
 const rnd = (a,b)=>a+Math.random()*(b-a);
-const woodTex = tex(512,512,(g,w,h)=>{
-  for(let i=0;i<8;i++){
-    const l = rnd(38,48); g.fillStyle=`hsl(28,32%,${l}%)`; g.fillRect(0,i*h/8,w,h/8);
-    for(let k=0;k<40;k++){g.strokeStyle=`rgba(60,35,15,${rnd(.04,.12)})`;g.beginPath();const y=i*h/8+rnd(2,h/8-2);g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd(-3,3),w*.6,y+rnd(-3,3),w,y);g.stroke();}
-    g.fillStyle='rgba(20,10,5,.5)';g.fillRect(0,i*h/8,w,2);g.fillRect(rnd(0,w),i*h/8,2,h/8);
+const woodTex = tex(512,1024,(g,w,h)=>{
+  const n = 6;
+  for(let i=0;i<n;i++){
+    for(let j=0;j<3;j++){
+      const y0 = j*h/3 + (i%2)*h/6, l = rnd(22,32);
+      g.fillStyle=`hsl(22,40%,${l}%)`; g.fillRect(i*w/n, y0, w/n, h/3);
+      for(let k=0;k<30;k++){g.strokeStyle=`rgba(20,8,2,${rnd(.05,.18)})`;g.beginPath();const x=i*w/n+rnd(2,w/n-2);g.moveTo(x,y0);g.bezierCurveTo(x+rnd(-3,3),y0+h/9,x+rnd(-3,3),y0+h/5,x,y0+h/3);g.stroke();}
+      g.fillStyle='rgba(10,4,0,.6)';g.fillRect(i*w/n,y0,w/n,2);
+    }
+    g.fillStyle='rgba(10,4,0,.6)';g.fillRect(i*w/n,0,2,h);
   }
-},[1.5,12]);
-const fabricTex = (base, line)=>tex(256,256,(g,w,h)=>{
-  g.fillStyle=base;g.fillRect(0,0,w,h);
-  g.strokeStyle=line;g.lineWidth=6;
-  for(let i=0;i<w;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke();}
-  for(let k=0;k<3000;k++){g.fillStyle=`rgba(255,255,255,${rnd(0,.05)})`;g.fillRect(rnd(0,w),rnd(0,h),1,1);}
-},[2,2]);
-const panelTex = tex(256,256,(g,w,h)=>{
-  g.fillStyle='#d9d4cc';g.fillRect(0,0,w,h);
-  for(let k=0;k<4000;k++){g.fillStyle=`rgba(0,0,0,${rnd(0,.04)})`;g.fillRect(rnd(0,w),rnd(0,h),2,2);}
-  g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,0,w,2);
+},[2,7]);
+const quiltTex = tex(256,256,(g,w,h)=>{ // Rauten-Steppung
+  g.fillStyle='#2a2120';g.fillRect(0,0,w,h);
+  for(let k=0;k<5000;k++){g.fillStyle=`rgba(${rnd(120,200)},${rnd(60,90)},${rnd(50,70)},${rnd(.05,.25)})`;g.fillRect(rnd(0,w),rnd(0,h),1.5,1.5);}
+  g.strokeStyle='rgba(0,0,0,.65)';g.lineWidth=3;
+  for(let i=-w;i<2*w;i+=42){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();g.beginPath();g.moveTo(i,h);g.lineTo(i+h,0);g.stroke();}
+},[3,3]);
+const leatherTex = tex(256,256,(g,w,h)=>{
+  g.fillStyle='#17181b';g.fillRect(0,0,w,h);
+  for(let k=0;k<6000;k++){g.fillStyle=`rgba(255,255,255,${rnd(0,.035)})`;g.fillRect(rnd(0,w),rnd(0,h),2,1);}
 },[1,1]);
+const carpetTex = tex(128,128,(g,w,h)=>{
+  g.fillStyle='#1c1c1f';g.fillRect(0,0,w,h);
+  for(let k=0;k<3000;k++){g.fillStyle=`rgba(255,255,255,${rnd(0,.06)})`;g.fillRect(rnd(0,w),rnd(0,h),1,1);}
+},[1,20]);
 function skyTex(night){
-  return tex(512,256,(g,w,h)=>{
+  return tex(1024,256,(g,w,h)=>{
     const gr = g.createLinearGradient(0,0,0,h);
-    if(night){gr.addColorStop(0,'#0c1633');gr.addColorStop(.6,'#2b4275');gr.addColorStop(1,'#5a4a6e');}
-    else{gr.addColorStop(0,'#6fa8dc');gr.addColorStop(.6,'#cfe3f2');gr.addColorStop(1,'#e9efe9');}
+    if(night){gr.addColorStop(0,'#0a1230');gr.addColorStop(.65,'#25386a');gr.addColorStop(1,'#4b3f66');}
+    else{gr.addColorStop(0,'#5d9fd8');gr.addColorStop(.55,'#b6d7ef');gr.addColorStop(1,'#eef4f6');}
     g.fillStyle=gr;g.fillRect(0,0,w,h);
-    if(night){for(let k=0;k<160;k++){g.fillStyle=`rgba(255,255,255,${rnd(.3,1)})`;g.fillRect(rnd(0,w),rnd(0,h*.55),1.4,1.4);}
-      g.fillStyle='#fdf6d8';g.beginPath();g.arc(w*.78,h*.2,12,0,7);g.fill();}
-    // Hügel
-    g.fillStyle=night?'#0b0f18':'#6d8f5a';g.beginPath();g.moveTo(0,h);
-    for(let x=0;x<=w;x+=16)g.lineTo(x,h*.68-Math.sin(x*.013)*18-Math.sin(x*.041)*8);g.lineTo(w,h);g.fill();
-    g.fillStyle=night?'#06080d':'#4e7041';g.beginPath();g.moveTo(0,h);
-    for(let x=0;x<=w;x+=12)g.lineTo(x,h*.8-Math.sin(x*.02+2)*10);g.lineTo(w,h);g.fill();
-    if(night)for(let k=0;k<30;k++){g.fillStyle=`rgba(255,${rnd(180,220)},120,${rnd(.5,1)})`;g.fillRect(rnd(0,w),rnd(h*.72,h*.85),2,2);}
-  });
+    if(night){for(let k=0;k<260;k++){g.fillStyle=`rgba(255,255,255,${rnd(.3,1)})`;g.fillRect(rnd(0,w),rnd(0,h*.6),1.4,1.4);}
+      g.fillStyle='#fdf6d8';g.beginPath();g.arc(w*.7,h*.22,10,0,7);g.fill();}
+    else{g.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<7;k++){const x=rnd(0,w),y=rnd(20,90);for(let j=0;j<5;j++){g.beginPath();g.arc(x+j*14,y+rnd(-5,5),rnd(10,18),0,7);g.fill();}}}
+    g.fillStyle=night?'#0b0f1a':'#7fa06a';g.beginPath();g.moveTo(0,h);
+    for(let x=0;x<=w;x+=16)g.lineTo(x,h*.74-Math.sin(x*.009)*16-Math.sin(x*.037)*7);g.lineTo(w,h);g.fill();
+    g.fillStyle=night?'#06080e':'#5c7f4b';g.beginPath();g.moveTo(0,h);
+    for(let x=0;x<=w;x+=12)g.lineTo(x,h*.86-Math.sin(x*.017+2)*8);g.lineTo(w,h);g.fill();
+    if(night)for(let k=0;k<40;k++){g.fillStyle=`rgba(255,${rnd(180,220)},120,${rnd(.5,1)})`;g.fillRect(rnd(0,w),rnd(h*.78,h*.9),2,2);}
+  },[1,1]);
 }
 function roadTex(night){
-  return tex(512,256,(g,w,h)=>{
-    g.drawImage(skyTex(night).image,0,0);
-    g.fillStyle=night?'#111':'#4a4a4a';g.beginPath();g.moveTo(w*.47,h*.62);g.lineTo(w*.53,h*.62);g.lineTo(w*1.1,h);g.lineTo(-w*.1,h);g.fill();
-    g.strokeStyle=night?'#fff6c0':'#fff';g.lineWidth=3;g.setLineDash([14,18]);
-    g.beginPath();g.moveTo(w*.5,h*.63);g.lineTo(w*.5,h);g.stroke();
-    if(night){const gl=g.createRadialGradient(w*.5,h,10,w*.5,h,h*.5);gl.addColorStop(0,'rgba(255,240,190,.45)');gl.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=gl;g.fillRect(0,0,w,h);}
+  return tex(1024,512,(g,w,h)=>{
+    g.drawImage(skyTex(night).image,0,0,w,h*.75);
+    g.fillStyle=night?'#0b0f1a':'#5c7f4b';g.fillRect(0,h*.74,w,h);
+    g.fillStyle=night?'#151515':'#555';g.beginPath();g.moveTo(w*.48,h*.66);g.lineTo(w*.52,h*.66);g.lineTo(w*1.2,h);g.lineTo(-w*.2,h);g.fill();
+    g.strokeStyle=night?'#fff6c0':'#fff';g.lineWidth=4;g.setLineDash([18,22]);
+    g.beginPath();g.moveTo(w*.5,h*.67);g.lineTo(w*.5,h);g.stroke();
+    if(night){const gl=g.createRadialGradient(w*.5,h,10,w*.5,h,h*.6);gl.addColorStop(0,'rgba(255,240,190,.5)');gl.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=gl;g.fillRect(0,0,w,h);}
   });
 }
-const signTex = tex(256,256,(g,w,h)=>{g.fillStyle='#2b2f36';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='600 110px Outfit,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('WC',w/2,h/2);});
-const numTex = n => tex(128,128,(g,w,h)=>{g.fillStyle='#1d2026';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.fillStyle='#ffb347';g.font='600 64px Outfit,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n,64,68);});
+const screenTex = tex(256,160,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#173a6b');gr.addColorStop(1,'#0c1a33');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle='#fff';g.font='600 22px Poppins,sans-serif';g.textAlign='center';g.fillText('Reisespaß BÖGLER',w/2,h/2-4);
+  g.font='14px Poppins,sans-serif';g.fillStyle='#c9d6ea';g.fillText('WLAN europaweit',w/2,h/2+22);
+});
 
 // ---------- Materialien ----------
+const std = (o)=>new T.MeshStandardMaterial(o);
 const M = {
-  floor: new T.MeshStandardMaterial({map:woodTex, roughness:.7}),
-  wall: new T.MeshStandardMaterial({map:panelTex, roughness:.8}),
-  ceiling: new T.MeshStandardMaterial({color:0xe9e6e0, roughness:.9}),
-  dark: new T.MeshStandardMaterial({color:0x2a2d33, roughness:.6, metalness:.2}),
-  frame: new T.MeshStandardMaterial({color:0x8a8f97, roughness:.35, metalness:.6}),
-  wood: new T.MeshStandardMaterial({color:0x6b4a32, roughness:.55}),
-  mattress: new T.MeshStandardMaterial({color:0xf1eee8, roughness:.95}),
-  blanket: new T.MeshStandardMaterial({map:fabricTex('#334a6b','#3d5679'), roughness:1}),
-  pillow: new T.MeshStandardMaterial({color:0xfaf8f4, roughness:1}),
-  curtain: new T.MeshStandardMaterial({color:0x6e3340, roughness:1, side:T.DoubleSide}),
-  seat: new T.MeshStandardMaterial({map:fabricTex('#2c2f36','#33373f'), roughness:1}),
-  led: new T.MeshBasicMaterial({color:0xffc27a}),
-  glow: new T.MeshBasicMaterial({color:0xfff0d0}),
-  win: new T.MeshBasicMaterial({map:skyTex(true), toneMapped:false}),
-  shield: new T.MeshBasicMaterial({map:roadTex(true), toneMapped:false}),
-  sign: new T.MeshBasicMaterial({map:signTex}),
-  glass: new T.MeshStandardMaterial({color:0x99aabb, transparent:true, opacity:.15, roughness:.1})
+  floor: std({map:woodTex, roughness:.45, metalness:.05}),
+  carpet: std({map:carpetTex, roughness:1}),
+  wallLow: std({color:0x2a2c31, roughness:.7}),
+  panel: std({color:0xe8e8e6, roughness:.85}),
+  rack: std({color:0xd9dadb, roughness:.6}),
+  ceiling: std({color:0xf2f2f0, roughness:.9}),
+  dark: std({color:0x2b2d32, roughness:.55, metalness:.25}),
+  grey: std({color:0x6d7178, roughness:.45, metalness:.4}),
+  chrome: std({color:0xc9ccd2, roughness:.2, metalness:.45}),
+  brass: std({color:0xa8834e, roughness:.35, metalness:.4}),
+  quilt: std({map:quiltTex, roughness:.95}),
+  leather: std({map:leatherTex, roughness:.5}),
+  red: std({color:0x6e0715, roughness:.5}),
+  tableTop: std({color:0x8e9196, roughness:.4, metalness:.3}),
+  tableGlow: new T.MeshBasicMaterial({color:0xf0786a, toneMapped:false}),
+  curtain: std({color:0xe9e4da, roughness:1, side:T.DoubleSide}),
+  led: new T.MeshBasicMaterial({color:0xfff1d6, toneMapped:false}),
+  win: new T.MeshBasicMaterial({map:skyTex(false), toneMapped:false}),
+  shield: new T.MeshBasicMaterial({map:roadTex(false), toneMapped:false}),
+  screen: new T.MeshBasicMaterial({map:screenTex, toneMapped:false}),
+  glass: std({color:0xa9bccc, transparent:true, opacity:.18, roughness:.05}),
+  steel: std({color:0xb9bcc2, roughness:.25, metalness:.8}),
+  wood: std({color:0x4a2f22, roughness:.5})
 };
-const nightTex = {win:M.win.map, shield:M.shield.map};
-const dayTex = {win:skyTex(false), shield:roadTex(false)};
+const TEX = {day:{win:M.win.map, shield:M.shield.map}, night:{win:skyTex(true), shield:roadTex(true)}};
 
 function box(w,h,d,mat,x,y,z,parent=scene){
   const m = new T.Mesh(new T.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); parent.add(m); return m;
@@ -149,151 +167,249 @@ function plane(w,h,mat,x,y,z,ry=0,parent=scene){
 }
 
 // ---------- Hülle ----------
-const L = Z1-Z0;
-const fl = plane(2*W, L, M.floor, 0, 0, 0); fl.rotation.x = -Math.PI/2;
-const ce = plane(2*W, L, M.ceiling, 0, H, 0); ce.rotation.x = Math.PI/2;
-plane(L, H, M.wall, -W, H/2, 0, Math.PI/2);
-plane(L, H, M.wall,  W, H/2, 0, -Math.PI/2);
-plane(2*W, H, M.wall, 0, H/2, Z1, Math.PI);
-// Decke: Lüftungskanäle + LED-Linien
-for (const s of [-1,1]){
-  box(0.5, 0.14, L, M.wall, s*0.95, H-0.07, 0);
-  box(0.02, 0.01, BERTHS*BERTH_LEN+1.4, M.led, s*(AISLE+0.06), H-0.005, 0.7);
-  box(0.02, 0.012, BERTHS*BERTH_LEN+1.4, M.led, s*(AISLE-0.01), 0.006, 0.7); // Bodenleiste
-}
-
-// ---------- Kojen ----------
-const curtainGeo = (()=>{
-  const g = new T.PlaneGeometry(0.42, 0.62, 48, 1);
-  const p = g.attributes.position;
-  for(let i=0;i<p.count;i++){ p.setZ(i, Math.sin(p.getX(i)*45)*0.012); }
-  g.computeVertexNormals(); return g;
-})();
-let berthNo = 0;
-for (const s of [1,-1]){
-  for (let i=0;i<BERTHS;i++){
-    const zc = BERTH_START + BERTH_LEN*(i+.5);
-    const xc = s*(AISLE + W)/2, bw = W-AISLE;
-    // Trennwände
-    box(bw, H, 0.04, M.wall, xc, H/2, zc-BERTH_LEN/2+0.02);
-    for (const [y, n] of [[LOW,0],[UP,1]]){
-      berthNo++;
-      box(bw-0.02, 0.18, BERTH_LEN-0.06, M.dark, xc, y-0.13, zc);           // Bettkasten
-      box(bw-0.08, 0.12, BERTH_LEN-0.14, M.mattress, xc, y+0.02, zc);       // Matratze
-      const bl = box(bw-0.06, 0.05, BERTH_LEN*0.62, M.blanket, xc, y+0.1, zc+0.28);
-      bl.rotation.x = 0.02;
-      const pl = new T.Mesh(new T.SphereGeometry(0.22,20,12), M.pillow);
-      pl.scale.set(1.35,0.32,0.75); pl.position.set(xc, y+0.13, zc-BERTH_LEN/2+0.3); scene.add(pl);
-      box(0.06, 0.18, BERTH_LEN-0.06, M.wood, s*(AISLE+0.03), y+0.05, zc);  // Kante zum Gang
-      // Fenster
-      plane(1.18, 0.44, M.dark, s*(W-0.008), y+0.42, zc, -s*Math.PI/2);
-      plane(1.1, 0.36, M.win, s*(W-0.016), y+0.42, zc, -s*Math.PI/2);
-      // Leselampe + USB
-      box(0.12, 0.04, 0.08, M.dark, s*(W-0.1), y+0.62, zc-BERTH_LEN/2+0.2);
-      box(0.08, 0.012, 0.05, M.glow, s*(W-0.1), y+0.598, zc-BERTH_LEN/2+0.2);
-      box(0.03, 0.03, 0.02, M.led, s*(W-0.02), y+0.25, zc-BERTH_LEN/2+0.12);
-      // Vorhänge (gerafft an beiden Enden)
-      for (const e of [-1,1]){
-        const c = new T.Mesh(curtainGeo, M.curtain);
-        c.position.set(s*(AISLE+0.005), y+0.38, zc + e*(BERTH_LEN/2-0.25));
-        c.rotation.y = Math.PI/2; scene.add(c);
-      }
-      box(0.02, 0.02, BERTH_LEN, M.frame, s*(AISLE+0.005), y+0.7, zc);       // Vorhangschiene
-      // Nummer
-      const nm = plane(0.12, 0.12, new T.MeshBasicMaterial({map:numTex(berthNo), transparent:true}), s*(AISLE-0.002), y+0.62, zc-BERTH_LEN/2+0.15, -s*Math.PI/2);
-      // Leiter-Tritt für oben
-      if (n===1) box(0.04, 0.03, 0.3, M.frame, s*(AISLE+0.02), 0.85, zc+BERTH_LEN/2-0.25);
-    }
-    // Ablage über oberer Koje
-    box(bw-0.1, 0.03, BERTH_LEN-0.1, M.wood, xc+s*0.05, H-0.3, zc);
+const L = Z1-Z0, ZM = (Z0+Z1)/2;
+const WIN_Y = 1.38, WIN_H = 0.92, WIN_Z0 = -5.3;
+function curtainGeo(){
+  if (curtainGeo.g) return curtainGeo.g;
+  const g = new T.PlaneGeometry(0.22, WIN_H-0.02, 24, 8), p = g.attributes.position;
+  for (let i=0;i<p.count;i++){
+    const x = p.getX(i), y = p.getY(i);
+    const pinch = 1 - 0.55*Math.exp(-((y-0.1)**2)/0.01);     // Raffung
+    p.setX(i, x*pinch); p.setZ(i, Math.sin(x*70)*0.02*pinch);
   }
-  // letzte Trennwand
-  box(W-AISLE, H, 0.04, M.wall, s*(AISLE+W)/2, H/2, BERTH_START+BERTHS*BERTH_LEN-0.02);
+  g.computeVertexNormals(); return curtainGeo.g = g;
 }
-const ZB = BERTH_START + BERTHS*BERTH_LEN; // Ende Kojen
+const fl = plane(2*W, L, M.floor, 0, 0, ZM); fl.rotation.x = -Math.PI/2;
+const cp = plane(0.34, L-2, M.carpet, 0, 0.003, ZM+1); cp.rotation.x = -Math.PI/2;
+const ce = plane(1.4, L, M.ceiling, 0, H, ZM); ce.rotation.x = Math.PI/2;
+box(0.34, 0.01, L-1.6, M.led, 0, H-0.008, ZM+0.4);                       // Lichtband Mitte
+plane(2*W, H, M.panel, 0, H/2, Z1, Math.PI);                              // Heckwand
+for (const s of [-1,1]){
+  const ry = -s*Math.PI/2;
+  plane(L, 0.92, M.wallLow, s*W, 0.46, ZM, ry);                           // Brüstung dunkel
+  box(0.04, 0.08, L-1.2, M.steel, s*(W-0.05), 0.16, ZM+0.5);              // Heizungsgitter
+  plane(Z1-WIN_Z0, WIN_H, M.win, s*W, WIN_Y, (WIN_Z0+Z1)/2, ry);         // Fensterband
+  plane(L, 0.3, M.panel, s*W, 1.99, ZM, ry);
+  // Gepäckablage
+  box(0.55, 0.16, L-0.4, M.rack, s*(W-0.275), 1.97, ZM+0.2);
+  box(0.02, 0.012, L-0.6, M.led, s*(W-0.56), 1.885, ZM+0.2);              // LED-Kante
+  box(0.3, 0.02, L-0.4, M.panel, s*(W-0.5), 2.08, ZM+0.2).rotation.z = s*0.5;
+  // Fenstersäulen + Vorhänge
+  for (let z = WIN_Z0; z <= Z1; z += 1.5){
+    box(0.05, WIN_H+0.06, 0.08, M.dark, s*(W-0.02), WIN_Y, z);
+    const c = new T.Mesh(curtainGeo(), M.curtain);
+    c.position.set(s*(W-0.08), WIN_Y+0.02, z+0.12); c.rotation.y = Math.PI/2; scene.add(c);
+    box(0.03, 0.04, 0.12, M.dark, s*(W-0.08), WIN_Y+0.12, z+0.12);         // Raffband
+  }
+  box(0.02, 0.02, Z1-WIN_Z0, M.chrome, s*(W-0.08), WIN_Y+WIN_H/2+0.02, (WIN_Z0+Z1)/2); // Vorhangschiene
+}
 
-// ---------- Heck: WC + Gepäckregal ----------
-box(W-AISLE, H, 0.05, M.wall, -(AISLE+W)/2, H/2, ZB+0.03);
-box(0.05, H, Z1-ZB, M.wall, -AISLE-0.02, H/2, (ZB+Z1)/2);
-box(0.04, 1.9, 0.7, M.wood, -AISLE+0.01, 0.95, (ZB+Z1)/2+0.1);   // WC-Tür
-plane(0.22, 0.22, M.sign, -AISLE+0.035, 1.55, (ZB+Z1)/2+0.1, Math.PI/2);
-box(0.03, 0.12, 0.03, M.frame, -AISLE+0.05, 1.0, (ZB+Z1)/2-0.15);
-for (let k=0;k<4;k++) box(W-AISLE-0.1, 0.03, Z1-ZB-0.2, M.wood, (AISLE+W)/2, 0.3+k*0.5, (ZB+Z1)/2);
-for (let k=0;k<3;k++){ const b = box(0.45, 0.32, 0.6, new T.MeshStandardMaterial({color:[0x7a2e2e,0x2e4a7a,0x3b3b3b][k], roughness:.6}), (AISLE+W)/2, 0.48+k*0.5, ZB+0.6+k*0.25); }
+// ---------- Runde, gepolsterte Formen ----------
+const geoCache = new Map();
+// Quader mit rundum abgerundeten Kanten; bend wölbt die Form (Kissen/Lehne)
+function rgeo(w, h, d, r, bend=0, axis='z'){
+  const key = [w,h,d,r,bend,axis].join();
+  if (geoCache.has(key)) return geoCache.get(key);
+  r = Math.min(r, w/2-0.001, h/2-0.001, d/2-0.001);
+  const iw = w-2*r, ih = h-2*r, c = Math.min(0.002, iw/2, ih/2);
+  const sh = new T.Shape();
+  sh.moveTo(-iw/2+c, -ih/2); sh.lineTo(iw/2-c, -ih/2); sh.quadraticCurveTo(iw/2, -ih/2, iw/2, -ih/2+c);
+  sh.lineTo(iw/2, ih/2-c); sh.quadraticCurveTo(iw/2, ih/2, iw/2-c, ih/2);
+  sh.lineTo(-iw/2+c, ih/2); sh.quadraticCurveTo(-iw/2, ih/2, -iw/2, ih/2-c);
+  sh.lineTo(-iw/2, -ih/2+c); sh.quadraticCurveTo(-iw/2, -ih/2, -iw/2+c, -ih/2);
+  const g = new T.ExtrudeGeometry(sh, {depth:Math.max(0.001, d-2*r), bevelEnabled:true, bevelThickness:r, bevelSize:r, bevelSegments:5, curveSegments:6, steps:1});
+  g.translate(0, 0, -(d-2*r)/2);
+  if (bend){
+    const p = g.attributes.position;
+    for (let i=0;i<p.count;i++){
+      const u = p.getX(i)/(w/2), k = bend*u*u;
+      if (axis==='z') p.setZ(i, p.getZ(i) - k); else p.setY(i, p.getY(i) + k);
+    }
+  }
+  g.computeVertexNormals(); geoCache.set(key, g); return g;
+}
+function rbox(w,h,d,mat,x,y,z,parent=scene,r=0.03,bend=0,axis='z'){
+  const m = new T.Mesh(rgeo(w,h,d,r,bend,axis), mat); m.position.set(x,y,z); parent.add(m); return m;
+}
 
-// ---------- Front: Fahrerplatz + Einstieg ----------
-box(2*W, 0.9, 0.5, M.dark, 0, 0.45, Z0+0.25);                       // Armaturenbrett
-const shield = plane(2*W-0.1, 1.05, M.shield, 0, 1.45, Z0+0.01);    // Frontscheibe
-box(2*W, 0.12, 0.2, M.dark, 0, H-0.06, Z0+0.1);
-const wheel = new T.Mesh(new T.TorusGeometry(0.24,0.025,12,40), M.dark);
-wheel.position.set(-0.6, 1.05, Z0+0.75); wheel.rotation.x = -1.0; scene.add(wheel);
-box(0.05,0.05,0.35, M.dark, -0.6, 0.95, Z0+0.6).rotation.x = -1.0;
-box(0.55, 0.12, 0.55, M.seat, -0.6, 0.55, Z0+1.45);                 // Fahrersitz
-box(0.55, 0.8, 0.12, M.seat, -0.6, 1.0, Z0+1.75);
-box(0.5, 0.18, 0.1, M.seat, -0.6, 1.5, Z0+1.77);
-box(0.2, 0.5, 0.2, M.frame, -0.6, 0.25, Z0+1.45);
-for (let k=0;k<3;k++) box(0.4, 0.04, 0.02, M.glow, -0.6+k*0.45-0.1, 0.92, Z0+0.5);    // Displays
-box(0.6, 0.02, 0.3, M.led, 0.55, 0.91, Z0+0.5);
-// Einstiegstür rechts mit Stufen
-const door = Z0+1.6;
+// ---------- Schlafsessel ----------
+let seats = 0;
+function seat(x, z, dir, aisleSide, ottoman=true){
+  // dir = 1: Blick nach vorn (-z); dir = -1: Blick nach hinten
+  seats++;
+  const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = dir===1 ? 0 : Math.PI; scene.add(g);
+  const a = aisleSide*dir;        // lokale Gangseite
+  const w = SEAT_W;
+  // Gestell
+  rbox(w-0.1, 0.06, 0.4, M.grey, 0, 0.05, 0.02, g, 0.02);
+  rbox(0.12, 0.28, 0.12, M.grey, 0, 0.2, 0.02, g, 0.03);
+  rbox(w-0.02, 0.08, 0.54, M.leather, 0, 0.33, -0.03, g, 0.035);
+  // Sitzkissen mit Seitenpolstern
+  rbox(w-0.1, 0.12, 0.52, M.quilt, 0, 0.41, -0.05, g, 0.05, 0.035, 'y');
+  for (const e of [-1,1]){
+    rbox(0.075, 0.15, 0.54, M.leather, e*(w/2-0.04), 0.42, -0.04, g, 0.035);
+    const piping = new T.Mesh(rgeo(0.012, 0.012, 0.5, 0.006), M.red);
+    piping.position.set(e*(w/2-0.078), 0.47, -0.04); g.add(piping);
+  }
+  rbox(w-0.12, 0.05, 0.1, M.leather, 0, 0.44, -0.29, g, 0.025);          // Vorderkante
+  // Rückenlehne (gewölbt)
+  const back = new T.Group(); back.position.set(0, 0.47, 0.22); back.rotation.x = 0.26; g.add(back);
+  rbox(w+0.01, 0.98, 0.1, M.leather, 0, 0.5, 0.07, back, 0.045, 0.05);   // Schale hinten
+  rbox(w-0.11, 0.8, 0.1, M.quilt, 0, 0.42, -0.0, back, 0.05, 0.045);     // Polster Stoff
+  for (const e of [-1,1]){
+    const wing = rbox(0.085, 0.82, 0.16, M.leather, e*(w/2-0.045), 0.43, -0.01, back, 0.04);
+    wing.rotation.y = -e*0.12;
+    rbox(0.01, 0.74, 0.01, M.red, e*(w/2-0.09), 0.43, -0.09, back, 0.005);  // rote Ziernaht
+    rbox(0.012, 0.6, 0.012, M.red, e*(w/2+0.005), 0.45, 0.05, back, 0.006); // rote Linie außen
+  }
+  // Kopfteil mit Wangen
+  rbox(w-0.04, 0.3, 0.15, M.leather, 0, 0.97, -0.02, back, 0.06, 0.06);
+  for (const e of [-1,1]){
+    const hw = rbox(0.08, 0.28, 0.14, M.leather, e*(w/2-0.03), 0.97, -0.07, back, 0.04);
+    hw.rotation.y = -e*0.35;
+  }
+  rbox(0.035, 0.035, 0.015, M.chrome, 0, 0.83, -0.075, back, 0.012);   // Emblem
+  // Haltegriff (Bogen) an der Gangseite
+  const grip = new T.Mesh(new T.TorusGeometry(0.055, 0.011, 10, 24, Math.PI), M.chrome);
+  grip.position.set(a*(w/2+0.005), 0.98, 0.08); grip.rotation.set(0, Math.PI/2, Math.PI/2*a); back.add(grip);
+  // Armlehnen
+  for (const e of [-1,1]){
+    rbox(0.065, 0.055, 0.44, M.grey, e*(w/2+0.035), 0.66, -0.01, g, 0.025);
+    rbox(0.04, 0.2, 0.06, M.grey, e*(w/2+0.035), 0.54, 0.17, g, 0.018);
+  }
+  rbox(0.068, 0.012, 0.3, M.brass, a*(w/2+0.035), 0.69, -0.03, g, 0.005);
+  if (ottoman){                                                             // Beinauflage
+    rbox(0.42, 0.3, 0.42, M.leather, 0, 0.17, -0.8, g, 0.06);
+    rbox(0.38, 0.07, 0.38, M.quilt, 0, 0.33, -0.8, g, 0.03, 0.01, 'y');
+    rbox(0.32, 0.2, 0.02, M.red, 0, 0.17, -1.01, g, 0.008);
+  }
+  return g;
+}
+const blobMat = new T.MeshBasicMaterial({transparent:true, depthWrite:false, map:tex(128,128,(g,w,h)=>{
+  const gr = g.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2); gr.addColorStop(0,'rgba(0,0,0,.55)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0,0,w,h);})});
+function pair(xc, z, dir, ottoman=true){
+  const s = Math.sign(xc);
+  const sh = plane(1.25, ottoman ? 1.7 : 1.0, blobMat, xc, 0.006, z - dir*(ottoman ? 0.35 : 0)); sh.rotation.x = -Math.PI/2;
+  seat(xc - s*SEAT_W/2 - s*0.01, z, dir, -s, ottoman);   // Gangsitz
+  seat(xc + s*SEAT_W/2 + s*0.01, z, dir, -s, ottoman);   // Fenstersitz
+}
+// Sitztische auf Säule (je Doppelsitz, fensterseitig)
+function sideTable(s, z){
+  rbox(0.08, 0.72, 0.08, M.grey, s*(W-0.16), 0.36, z, scene, 0.03);
+  for (const [dy, dz] of [[0.74,0],[0.64,0.12]]){
+    rbox(0.28, 0.04, 0.36, M.tableTop, s*(W-0.28), dy, z+dz, scene, 0.018);
+    rbox(0.21, 0.006, 0.23, M.tableGlow, s*(W-0.28), dy+0.021, z+dz-0.03, scene, 0.003);
+    for (const e of [-1,1]){ const h = new T.Mesh(new T.CylinderGeometry(0.03,0.03,0.007,20), M.dark); h.position.set(s*(W-0.28)+e*0.06, dy+0.02, z+dz+0.13); scene.add(h); }
+  }
+}
+for (const z of ROWS) for (const s of [-1,1]){ pair(s*PAIR_X, z, 1); sideTable(s, z-1.05); }
+
+// Clubbereiche mit großem Tisch
+function club(s){
+  pair(s*PAIR_X, CLUB[0], -1, false);
+  pair(s*PAIR_X, CLUB[1], 1, false);
+  const zc = (CLUB[0]+CLUB[1])/2;
+  rbox(0.16, 0.7, 0.16, M.grey, s*PAIR_X, 0.35, zc, scene, 0.05);
+  rbox(0.5, 0.04, 0.5, M.grey, s*PAIR_X, 0.02, zc, scene, 0.015);
+  rbox(0.95, 0.05, 0.72, M.tableTop, s*PAIR_X, 0.73, zc, scene, 0.025);
+  rbox(0.99, 0.02, 0.76, M.dark, s*PAIR_X, 0.7, zc, scene, 0.01);
+}
+club(-1);
+club(1);
+pair(-PAIR_X, LAST, 1);                      // letzte Reihe links
+
+// ---------- Bordküche (links) + Mitteltür (rechts) ----------
+const kz = MID_DOOR;
+box(1.0, 0.95, 0.75, M.wood, -(W-0.5), 0.475, kz);
+box(1.02, 0.04, 0.77, M.tableTop, -(W-0.5), 0.97, kz);
+for (let k=0;k<2;k++) box(0.42, 0.42, 0.01, M.steel, -(W-0.28)-k*0.46, 0.5, kz-0.38);   // Kühlschränke
+box(0.28, 0.4, 0.3, M.dark, -(W-0.25), 1.19, kz+0.18);   // Kaffeemaschine
+box(0.18, 0.06, 0.12, M.chrome, -(W-0.25), 1.05, kz+0.05);
+box(0.16, 0.26, 0.24, M.red, -(W-0.62), 1.12, kz+0.18);  // Nespresso
+box(1.0, 0.5, 0.42, M.rack, -(W-0.5), 1.65, kz+0.2);     // Oberschrank
+box(0.4, 0.26, 0.02, M.steel, -(W-0.5), 1.62, kz-0.015);  // Mikrowelle
+// Mitteltür rechts
+box(0.04, 1.95, 1.05, M.glass, W-0.02, 0.98, kz);
+for (const e of [-1,1]) box(0.06, 2.0, 0.05, M.steel, W-0.04, 1.0, kz+e*0.53);
+for (let k=0;k<3;k++) box(0.6-k*0.17, 0.03, 1.0, M.dark, W-0.32+k*0.08, -0.05-k*0.13, kz);
+box(0.03, 0.9, 0.03, M.chrome, W-0.62, 0.55, kz-0.45);
+box(0.03, 0.03, 0.9, M.chrome, W-0.62, 1.0, kz);
+// rechts hinten: Schrank
+box(1.0, 1.1, 1.3, M.wood, W-0.5, 0.55, LAST+0.2);
+box(1.02, 0.04, 1.32, M.tableTop, W-0.5, 1.12, LAST+0.2);
+
+// ---------- Front: Cockpit + Einstieg ----------
+box(2*W, 0.95, 0.55, M.dark, 0, 0.475, Z0+0.28);
+plane(2*W-0.08, 1.25, M.shield, 0, 1.5, Z0+0.01);
+box(2*W, 0.2, 0.3, M.dark, 0, H-0.1, Z0+0.15);
+const wheel = new T.Mesh(new T.TorusGeometry(0.25,0.025,12,40), M.leather);
+wheel.position.set(-0.62, 1.08, Z0+0.85); wheel.rotation.x = -1.05; scene.add(wheel);
+box(0.045,0.045,0.4, M.dark, -0.62, 0.95, Z0+0.68).rotation.x = -1.05;
+for (let k=0;k<3;k++) box(0.34, 0.16, 0.02, M.screen, -0.95+k*0.4, 0.98, Z0+0.56).rotation.x = -0.4;
+const ds = new T.Group(); ds.position.set(-0.62,0,Z0+1.55); scene.add(ds);   // Fahrersitz
+box(0.5,0.14,0.5,M.leather,0,0.56,0,ds); box(0.52,0.85,0.12,M.leather,0,1.0,0.28,ds).rotation.x = 0.15;
+box(0.2,0.45,0.2,M.grey,0,0.25,0,ds);
+box(0.45,0.12,0.42,M.quilt,0.45,0.5,Z0+1.3); box(0.45,0.6,0.1,M.leather,0.45,0.85,Z0+1.52);  // Reiseleitersitz
+const door = Z0+1.0;
 box(0.04, 1.95, 0.95, M.glass, W-0.02, 1.0, door);
-box(0.06, 2.0, 0.04, M.frame, W-0.03, 1.0, door-0.5);
-box(0.06, 2.0, 0.04, M.frame, W-0.03, 1.0, door+0.5);
-for (let k=0;k<3;k++) box(0.7-k*0.2, 0.02, 0.95, M.floor, W-0.35+k*0.1, -0.3+k*0.15+0.15, door);
-box(0.03, 1.0, 0.03, M.frame, 0.55, 1.2, door-0.4);
-// Begleitsitz + Kaffeeecke vor den Kojen
-box(0.8, 0.9, 0.5, M.wood, 0.75, 0.45, BERTH_START-0.3);
-box(0.82, 0.03, 0.52, M.dark, 0.75, 0.91, BERTH_START-0.3);
-box(0.25, 0.32, 0.25, M.frame, 0.65, 1.08, BERTH_START-0.3);
-box(0.8, 1.2, 0.5, M.wall, -0.75, 1.5, BERTH_START-0.3);
-box(0.7, 0.02, 0.4, M.led, -0.75, 0.89, BERTH_START-0.3);
+for (let k=0;k<3;k++) box(0.6-k*0.17, 0.03, 0.95, M.dark, W-0.3+k*0.08, -0.05-k*0.13, door);
+box(0.03, 1.0, 0.03, M.chrome, 0.62, 0.5, Z0+1.65);
+box(0.03, 0.03, 0.6, M.chrome, 0.62, 1.0, Z0+1.35);
+box(0.9, 1.3, 0.05, M.dark, -(W-0.45), 0.65, Z0+2.0);    // Trennwand hinter Fahrer
+
+// ---------- Bildschirme (4) ----------
+for (const z of [-5.9, -1.0, 2.0, 5.3]){
+  box(0.02, 0.08, 0.02, M.dark, 0, H-0.05, z);
+  box(0.54, 0.32, 0.03, M.dark, 0, H-0.25, z);
+  plane(0.5, 0.29, M.screen, 0, H-0.25, z+0.016);
+}
 
 // ---------- Licht ----------
-const hemi = new T.HemisphereLight(0xbcc8ff, 0x2a1a10, 0.25); scene.add(hemi);
+const hemi = new T.HemisphereLight(0xffffff, 0x5a3a2a, 1); scene.add(hemi);
+const sideL = []; for (const s of [-1,1]){ const d = new T.DirectionalLight(0xffffff, .5); d.position.set(s*5, 3, 0); scene.add(d); sideL.push(d); }
 const pts = [];
-for (let z=BERTH_START; z<=ZB+1; z+=2.2){ const p = new T.PointLight(0xffc68a, 0.8, 4.5, 2); p.position.set(0, H-0.25, z); scene.add(p); pts.push(p); }
-const front = new T.PointLight(0x9fc0ff, 0.6, 5, 2); front.position.set(0, 1.6, Z0+1); scene.add(front); pts.push(front);
-const berthLights = [];
-for (const s of [1,-1]) for (let i=0;i<BERTHS;i+=2) for (const y of [LOW,UP]){
-  const p = new T.PointLight(0xffd9a0, 0.45, 1.6, 2);
-  p.position.set(s*(W-0.2), y+0.5, BERTH_START+BERTH_LEN*(i+.2)); scene.add(p); berthLights.push(p);
+for (let z=-5.5; z<=6; z+=2.3){ const p = new T.PointLight(0xfff0dd, .5, 5, 2); p.position.set(0, H-0.25, z); scene.add(p); pts.push(p); }
+const reading = [];
+for (const z of [...ROWS, CLUB[0]+0.9, LAST]) for (const s of [-1,1]){
+  const p = new T.PointLight(0xffcf8f, 0, 1.8, 2); p.position.set(s*PAIR_X, 1.8, z); scene.add(p); reading.push(p);
 }
 
-let night = true;
+let night = false;
 function setMode(n){
-  night = n;
-  M.win.map = n?nightTex.win:dayTex.win; M.shield.map = n?nightTex.shield:dayTex.shield;
-  M.win.needsUpdate = M.shield.needsUpdate = true;
-  hemi.intensity = n?0.12:1.1; hemi.color.set(n?0xbcc8ff:0xffffff);
-  pts.forEach(p=>p.intensity = n?0.55:0.35);
-  berthLights.forEach(p=>p.intensity = n?0.6:0);
-  M.led.color.set(n?0xffc27a:0xd8d2c4);
-  renderer.toneMappingExposure = n?0.9:1.0;
-  scene.background = new T.Color(n?0x07080b:0xdfe8ef);
-  const b = document.getElementById('mode'); b.textContent = n?'Nachtfahrt':'Tagfahrt'; b.setAttribute('aria-pressed', n);
+  night = n; const t = n ? TEX.night : TEX.day;
+  M.win.map = t.win; M.shield.map = t.shield; M.win.needsUpdate = M.shield.needsUpdate = true;
+  hemi.intensity = n ? .18 : 1.0;
+  sideL.forEach(d=>d.intensity = n ? 0 : .5);
+  pts.forEach(p=>{p.intensity = n ? .35 : .5; p.color.set(n?0xffb46b:0xfff0dd);});
+  reading.forEach(p=>p.intensity = n ? .7 : 0);
+  M.led.color.set(n ? 0xffb35c : 0xfff1d6);
+  renderer.toneMappingExposure = n ? .95 : 1.05;
+  scene.background = new T.Color(n ? 0x0a1022 : 0xdfe8ef);
+  const b = document.getElementById('mode'); b.textContent = n ? 'Nachtfahrt' : 'Tagfahrt'; b.setAttribute('aria-pressed', n);
 }
-setMode(true);
+setMode(false);
 
 // ---------- Stationen ----------
 const S = [
-  {n:'Einstieg', t:'Willkommen an Bord', d:'16 Liegeplätze auf zwei Ebenen', p:[0.55,1.65,Z0+1.9], l:[0,1.0,4]},
-  {n:'Gang', t:'Der Mittelgang', d:'Warmes Ambientelicht, Kojen links und rechts', p:[0,1.62,BERTH_START-0.2], l:[0,1.0,5.5]},
-  {n:'Untere Koje', t:'Untere Koje', d:'Fast zwei Meter Liegefläche mit Fenster', p:[-0.15,1.05,-0.6], l:[1.2,0.45,-0.6]},
-  {n:'Obere Koje', t:'Obere Koje', d:'Eigener Vorhang, Leselicht und USB', p:[-0.1,1.85,1.4], l:[1.2,1.3,1.4]},
-  {n:'Liegeplatz', t:'So liegst du', d:'Blick aus deiner Koje in die Nacht', p:[0.45,0.78,0.7], l:[W,0.87,1.4]},
-  {n:'Heck', t:'Heck mit WC', d:'Bordtoilette und Gepäckregal', p:[0,1.6,ZB-1.6], l:[-0.2,1.1,Z1]},
-  {n:'Fahrerplatz', t:'Ab in die Nacht', d:'Zwei Fahrer bringen euch ans Ziel', p:[0.2,1.65,ZB-0.5], l:[-0.2,1.2,Z0]}
+  {n:'Einstieg', t:'Willkommen an Bord', d:'Mercedes-Benz Travego L · 14 m · 26 Schlafsessel', p:[0.25,1.7,-5.6], l:[0,1.0,5]},
+  {n:'Schlafsessel', t:'Luxus-Line-Schlafsessel', d:'Leseleuchte, 2× USB und 230 V an jedem Doppelsitz', p:[0.05,1.45,-4.05], l:[-0.6,0.75,-3.0]},
+  {n:'Beinauflage', t:'Beinauflage an jedem Sitz', d:'Dazu ein großer Tisch, elektrisch verstellbar', p:[0.0,1.5,-0.85], l:[0.8,0.25,-0.75]},
+  {n:'Sitzabstand', t:'Mindestens 1,5 m Sitzabstand', d:'Platz zum Ausstrecken in jeder Reihe', p:[-0.05,1.62,1.0], l:[0,0.85,-6]},
+  {n:'Bordküche', t:'Erweiterte Bordküche', d:'Kaffeemaschine, Nespresso, Mikrowelle, 4 Kühlschränke', p:[0.02,1.78,-0.2], l:[-0.85,0.95,1.35]},
+  {n:'Clubtische', t:'Zwei große Clubtische', d:'Zum Essen, Spielen oder Arbeiten', p:[0.05,1.6,3.5], l:[-0.7,0.65,3.5]},
+  {n:'Heck', t:'WLAN europaweit, 4 Bildschirme', d:'Apple TV, Fernsehen und Anschluss für Laptops', p:[0.1,1.68,6.5], l:[0,1.1,-6]},
+  {n:'Cockpit', t:'Gute Reise!', d:'Mit Front-Panoramakamera und voller Sicherheitstechnik', p:[0.2,1.7,-4.9], l:[-0.3,1.25,-8]}
 ];
 const nav = document.getElementById('nav');
 nav.innerHTML = S.map((s,i)=>`<button data-i="${i}">${s.n}</button>`).join('');
 
-// Kamera: Position + Blickwinkel (yaw/pitch)
 const st = {pos:new T.Vector3(...S[0].p), yaw:0, pitch:0};
 function angles(p,l){ const d = new T.Vector3(...l).sub(new T.Vector3(...p)); return {yaw:Math.atan2(-d.x, -d.z), pitch:Math.atan2(d.y, Math.hypot(d.x,d.z))}; }
 Object.assign(st, angles(S[0].p, S[0].l));
 let tw = null, cur = 0, tour = true, tourT = 0;
 const cap = document.getElementById('cap');
-function go(i, dur=2.6){
+function go(i, dur=2.8){
   cur = i; const a = angles(S[i].p, S[i].l);
   let dy = a.yaw - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   tw = {t:0, dur, p0:st.pos.clone(), p1:new T.Vector3(...S[i].p), y0:st.yaw, y1:st.yaw+dy, q0:st.pitch, q1:a.pitch};
@@ -303,12 +419,11 @@ function go(i, dur=2.6){
 }
 const ease = t => t<.5 ? 4*t*t*t : 1-(-2*t+2)**3/2;
 const play = document.getElementById('play');
-function setTour(on){ tour = on; tourT = 0; play.classList.toggle('on', on); play.textContent = on?'Rundgang ❚❚':'Rundgang ▶'; }
+function setTour(on){ tour = on; tourT = 0; play.classList.toggle('on', on); play.textContent = on ? 'Rundgang ❚❚' : 'Rundgang ▶'; }
 nav.addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; setTour(false); go(+b.dataset.i); });
 play.addEventListener('click', ()=>{ setTour(!tour); if(tour) go((cur+1)%S.length); });
 document.getElementById('mode').addEventListener('click', ()=>setMode(!night));
 
-// Umschauen per Ziehen
 let drag = null;
 const hint = document.getElementById('hint');
 canvas.addEventListener('pointerdown', e=>{ drag = {x:e.clientX, y:e.clientY}; canvas.setPointerCapture(e.pointerId); hint.style.opacity = 0; if(tour) setTour(false); tw = null; });
@@ -324,11 +439,10 @@ addEventListener('keydown', e=>{
 });
 setTimeout(()=>hint.style.opacity = 0, 3500);
 
-function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w,h,false); cam.aspect = w/h; cam.fov = w<h ? 85 : 70; cam.updateProjectionMatrix(); }
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w,h,false); cam.aspect = w/h; cam.fov = w<h ? 88 : 70; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (reduce) setTour(false);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) setTour(false);
 go(0, 0.01);
 let last = performance.now();
 function frame(now){
@@ -339,16 +453,16 @@ function frame(now){
     st.yaw = tw.y0 + (tw.y1-tw.y0)*k; st.pitch = tw.q0 + (tw.q1-tw.q0)*k;
     if (tw.t >= 1) tw = null;
   } else if (tour){
-    st.yaw += Math.sin(now/1600)*0.0009;          // leichtes Schwenken wie Handkamera
-    if ((tourT += dt) > 3.2){ tourT = 0; go((cur+1)%S.length); }
+    st.yaw += Math.sin(now/1700)*0.0008;
+    if ((tourT += dt) > 3.4){ tourT = 0; go((cur+1)%S.length); }
   }
-  const bob = tour ? Math.sin(now/700)*0.004 : 0;
-  cam.position.set(st.pos.x, st.pos.y + bob, st.pos.z);
+  cam.position.copy(st.pos);
   cam.rotation.set(st.pitch, st.yaw, 0, 'YXZ');
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+console.log('Sitze:', seats);
 const ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(()=>ld.remove(), 700);
 }
 </script>
