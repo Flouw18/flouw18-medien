@@ -10,8 +10,8 @@
  Daten (db):
  tage/JJJJ-MM-TT = {art:"arbeit"|"urlaub"|"krank"|"feiertag"|"ausgleich", von:"HH:MM", bis:"HH:MM", pause:Minuten, notiz:"…"}
    von/bis/pause nur bei art "arbeit". bis <= von heißt: Ende am nächsten Tag.
- einstellungen/app = {woche:Stunden, pause:Minuten, von:"HH:MM", bis:"HH:MM", start:Minuten (Übertrag, darf negativ sein)}
- Urlaub, Krank und Feiertag sind neutral. Ausgleich zieht einen Tagessoll ab. -->
+ einstellungen/app = {woche:Stunden, pause:Minuten, von:"HH:MM", bis:"HH:MM", start:Minuten (Übertrag, darf negativ sein), urlaub:Urlaubstage im Jahr}
+ Krank und Urlaub zählen als voller Arbeitstag (Wochenstunden / 5), Feiertag ist neutral. Ausgleich zieht einen Tagessoll ab. -->
 <style>
 :root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#000;--soft:#636368;--line:#d8d8dc;--fill:#e6e6eb;--seg:#fff;--blue:#0066d6;--btn:#0071eb;--pos:#1c7a35;--neg:#cc0014;--posbg:#dcf5e2;--negbg:#ffe1df;--freebg:#dcebff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#fff;--soft:#a1a1a8;--line:#38383a;--fill:#2c2c2e;--seg:#636366;--blue:#3d9bff;--btn:#0a73e8;--pos:#30d158;--neg:#ff6961;--posbg:#12351c;--negbg:#431917;--freebg:#122c4a}}
@@ -89,7 +89,7 @@ dialog form{padding:12px 16px calc(20px + env(safe-area-inset-bottom,0px));displ
 <div class="g"><label>Notiz<input id="notiz" maxlength="200" autocomplete="off" placeholder="Freiwillig"></label></div>
 <p id="calc" class="box" aria-live="polite"></p><p class="err" role="alert"></p><button type="button" id="del" class="wide" hidden>Eintrag löschen</button></form></dialog>
 <dialog id="sd" aria-labelledby="stitle"><form id="s"><div class="sh"><button type="button" data-close>Abbrechen</button><h2 id="stitle">Einstellungen</h2><button id="s-save" disabled>Sichern</button></div>
-<div class="g"><label><span>Stunden pro Woche</span><input type="number" id="s-woche" min="1" max="80" step="0.25" required></label><label><span>Übertrag (Stunden)</span><input type="number" id="s-start" step="0.25" required></label></div>
+<div class="g"><label><span>Stunden pro Woche</span><input type="number" id="s-woche" min="1" max="80" step="0.25" required></label><label><span>Übertrag (Stunden)</span><input type="number" id="s-start" step="0.25" required></label><label><span>Urlaubstage im Jahr</span><input type="number" id="s-urlaub" min="0" max="365" step="0.5" required></label></div>
 <p class="hint">Die Wochenstunden verteilen sich auf Montag bis Freitag und gelten für alle Tage. Übertrag sind Überstunden von früher, bei Minusstunden mit Minus davor.</p>
 <div class="g"><label><span>Üblicher Beginn</span><input type="time" id="s-von" required></label><label><span>Übliches Ende</span><input type="time" id="s-bis" required></label><label><span>Übliche Pause (Min.)</span><input type="number" id="s-pause" min="0" max="600" required></label></div><p class="err" role="alert"></p>
 <div id="bak" hidden style="display:grid;gap:10px"><button type="button" class="wide" id="exp">Sicherung speichern</button><label class="wide">Sicherung laden<input type="file" id="imp" accept=".json,application/json" hidden></label><p class="hint">Deine Stunden liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, vor allem vor einem Handywechsel.</p></div></form></dialog>
@@ -105,7 +105,7 @@ const hm=m=>{m=Math.round(m);const a=Math.abs(m);return(m<0?'−':'')+Math.floor
 const df=m=>(Math.round(m)>0?'+':'')+hm(m),cl=m=>Math.round(m)<0?'neg':Math.round(m)>0?'pos':'';
 const fmt=(k,o)=>day(k).toLocaleDateString('de-DE',o);
 const NAMES={urlaub:'Urlaub',krank:'Krank',feiertag:'Feiertag',ausgleich:'Überstunden abgebaut'};
-const STD={woche:40,pause:30,von:'08:00',bis:'16:30',start:0};
+const STD={woche:40,pause:30,von:'08:00',bis:'16:30',start:0,urlaub:30};
 let cfg={...STD},days={},db=null,ready=false,view='monat',at=today(),sel=today(),dirty=false,sdirty=false,lastToday=today();
 // Bundesweite Feiertage
 const hc={};
@@ -113,11 +113,12 @@ const holiday=k=>{const y=+k.slice(0,4);if(!hc[y]){const a=y%19,b=Math.floor(y/1
 hc[y]={[y+'-01-01']:'Neujahr',[add(o,-2)]:'Karfreitag',[add(o,1)]:'Ostermontag',[y+'-05-01']:'Tag der Arbeit',[add(o,39)]:'Christi Himmelfahrt',[add(o,50)]:'Pfingstmontag',[y+'-10-03']:'Tag der Deutschen Einheit',[y+'-12-25']:'1. Weihnachtstag',[y+'-12-26']:'2. Weihnachtstag'}}return hc[y][k]};
 const mins=t=>{const m=/^(\d\d):(\d\d)$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
 const base=k=>{const w=day(k).getDay();return w===0||w===6||holiday(k)?0:cfg.woche*60/5};
-const calc=(k,e)=>{let soll=base(k),ist=0;if(e){if(['urlaub','krank','feiertag'].includes(e.art))soll=0;else if(e.art!=='ausgleich'){const a=mins(e.von),b=mins(e.bis);if(a!==null&&b!==null)ist=Math.max(0,(b<=a?b+1440:b)-a-(+e.pause||0))}}return{soll,ist,diff:ist-soll}};
+const calc=(k,e)=>{let soll=base(k),ist=0;if(e){if(e.art==='krank'||e.art==='urlaub')ist=soll;else if(e.art==='feiertag')soll=0;else if(e.art!=='ausgleich'){const a=mins(e.von),b=mins(e.bis);if(a!==null&&b!==null)ist=Math.max(0,(b<=a?b+1440:b)-a-(+e.pause||0))}}return{soll,ist,diff:ist-soll}};
 const missing=()=>{const ks=Object.keys(days).sort(),t=today(),r=[];if(ks.length)for(let k=ks[0];k<t;k=add(k,1))if(!days[k]&&base(k))r.push(k);return r};
 const local=!window.claude&&!/claude/i.test(location.hostname);
 const tell=(t,undo)=>{const dl=document.querySelector('dialog[open] .err');if(dl){dl.textContent=t;return}const m=$('msg');m.hidden=false;m.children[0].textContent=t;const b=m.children[1];b.hidden=!undo;b.onclick=()=>{m.hidden=true;undo()};clearTimeout(tell.t);tell.t=setTimeout(()=>m.hidden=true,8000)};
 const total=()=>Object.keys(days).reduce((s,k)=>k<=today()?s+calc(k,days[k]).diff:s,cfg.start);
+const used=(y,skip)=>Object.keys(days).filter(k=>k!==skip&&k.slice(0,4)===y&&days[k].art==='urlaub'&&base(k)).length;
 const mStart=k=>k.slice(0,8)+'01',mEnd=k=>{const[y,m]=k.split('-').map(Number);return key(new Date(y,m,0))};
 const span=(v,k)=>v==='woche'?[monday(k),add(monday(k),6)]:v==='monat'?[mStart(k),mEnd(k)]:[k.slice(0,4)+'-01-01',k.slice(0,4)+'-12-31'];
 const stats=(a,b)=>{const r={ist:0,soll:0,diff:0,n:0,cnt:{}},t=today();for(let k=a;k<=b;k=add(k,1)){const e=days[k],c=calc(k,e);r.ist+=c.ist;r.soll+=c.soll;if(e){r.n++;if(k<=t)r.diff+=c.diff;if(base(k))r.cnt[e.art]=(r.cnt[e.art]||0)+1}}return r};
@@ -126,7 +127,7 @@ $('stext').textContent=!Object.keys(days).length&&!cfg.start?'Noch nichts einget
 $('open').hidden=!n.length;$('open').textContent=n.length===1?'1 Arbeitstag ohne Eintrag':n.length+' Arbeitstage ohne Eintrag';$('open').onclick=()=>{at=n[0];drawView();edit(n[0])}};
 const row=k=>{const e=days[k],c=calc(k,e),work=e&&!NAMES[e.art],t=today();
 const txt=e?(work?'Gearbeitet':NAMES[e.art]):holiday(k)||(day(k).getDay()%6===0?'Wochenende':k<t?'Kein Eintrag':k===t?'Heute noch offen':'Noch offen');
-return `<button class="day" data-k="${k}"><span><b>${fmt(k,{weekday:'short'})}</b><small>${fmt(k,{day:'numeric',month:'numeric'})}</small></span><span>${work?esc(e.von)+' bis '+esc(e.bis):txt}<small>${[work?(+e.pause||0)+' Min. Pause':'',e?.notiz?esc(e.notiz):''].filter(Boolean).join(' · ')}</small></span><span class="n">${e?`<span class="${cl(c.diff)}">${df(c.diff)}</span><small>${work?hm(c.ist)+' Std.':''}</small>`:''}</span></button>`};
+return `<button class="day" data-k="${k}"><span><b>${fmt(k,{weekday:'short'})}</b><small>${fmt(k,{day:'numeric',month:'numeric'})}</small></span><span>${work?esc(e.von)+' bis '+esc(e.bis):txt}<small>${[work?(+e.pause||0)+' Min. Pause':'',e?.notiz?esc(e.notiz):''].filter(Boolean).join(' · ')}</small></span><span class="n">${e?`<span class="${cl(c.diff)}">${df(c.diff)}</span><small>${c.ist?hm(c.ist)+' Std.':''}</small>`:''}</span></button>`};
 const cell=k=>{const e=days[k],c=calc(k,e),w=day(k).getDay()%6===0,h=holiday(k),free=e?['urlaub','krank','feiertag'].includes(e.art):h;
 const t=free?(e?.art==='urlaub'?'Urlaub':e?.art==='krank'?'Krank':'Frei'):e?df(c.diff):'';
 const cls=(free?'f':e?Math.round(c.diff)<0?'m':'p':'')+(w?' we':'')+(k===today()?' today':'');
@@ -136,21 +137,21 @@ document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed
 $('title').textContent=view==='jahr'?at.slice(0,4):view==='monat'?fmt(at,{month:'long',year:'numeric'}):fmt(a,{day:'numeric',month:'short'})+' bis '+fmt(b,{day:'numeric',month:'short'});
 const p=r.soll?r.ist/r.soll:0,L=2*Math.PI*44,nm={woche:'Wochensoll',monat:'Monatssoll',jahr:'Jahressoll'}[view];
 const extra=[['urlaub','Urlaubstage'],['krank','Kranktage'],['ausgleich','Abgebaute Tage']].filter(x=>r.cnt[x[0]]&&view!=='woche').map(x=>`<div><dt>${x[1]}</dt><dd>${r.cnt[x[0]]}</dd></div>`).join('');
-$('sum').innerHTML=`<svg viewBox="0 0 104 104" role="img" aria-label="${Math.round(p*100)} Prozent vom ${nm}"><circle cx="52" cy="52" r="44"/>${p>0?`<circle cx="52" cy="52" r="44" transform="rotate(-90 52 52)" stroke-dasharray="${Math.min(1,p)*L} ${L}"/>`:''}<text x="52" y="60">${Math.round(p*100)} %</text></svg><dl><div><dt>Gearbeitet</dt><dd>${hm(r.ist)}</dd></div><div><dt>${nm}</dt><dd>${hm(r.soll)}</dd></div><div><dt>Plus/Minus</dt><dd class="${cl(r.diff)}">${df(r.diff)}</dd></div>${extra}</dl>`;
+$('sum').innerHTML=`<svg viewBox="0 0 104 104" role="img" aria-label="${Math.round(p*100)} Prozent vom ${nm}"><circle cx="52" cy="52" r="44"/>${p>0?`<circle cx="52" cy="52" r="44" transform="rotate(-90 52 52)" stroke-dasharray="${Math.min(1,p)*L} ${L}"/>`:''}<text x="52" y="60">${Math.round(p*100)} %</text></svg><dl><div><dt>Stunden</dt><dd>${hm(r.ist)}</dd></div><div><dt>${nm}</dt><dd>${hm(r.soll)}</dd></div><div><dt>Plus/Minus</dt><dd class="${cl(r.diff)}">${df(r.diff)}</dd></div>${extra}${view==='woche'?'':`<div><dt>Urlaub übrig ${at.slice(0,4)}</dt><dd>${cfg.urlaub-used(at.slice(0,4))} von ${cfg.urlaub}</dd></div>`}</dl>`;
 let h='';
 if(view==='woche'){h='<div class="card list">';for(let k=a;k<=b;k=add(k,1))h+=row(k);h+='</div>'}
 else if(view==='monat'){let c=['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')+'<i></i>'.repeat((day(a).getDay()+6)%7),l='';for(let k=a;k<=b;k=add(k,1)){c+=cell(k);if(days[k])l+=row(k)}
 h=`<div class="two m"><div class="card cal">${c}</div><div><h3>Einträge im ${fmt(at,{month:'long'})}</h3><div class="card list">${l||'<p class="empty">Noch keine Einträge. Tippe im Kalender auf einen Tag.</p>'}</div></div></div>`}
 else{h='<div id="months">';for(let i=0;i<12;i++){const k=at.slice(0,5)+p2(i+1)+'-01',m=stats(k,mEnd(k));h+=`<button data-m="${k}"><span>${fmt(k,{month:'long'})}</span><strong class="${m.n?cl(m.diff):''}">${m.n?df(m.diff):'–'}</strong><small>${hm(m.ist)} von ${hm(m.soll)}</small><span class="track"><i style="width:${m.soll?Math.min(100,m.ist/m.soll*100):0}%"></i></span></button>`}h+='</div>'}
 $('main').innerHTML=h;if(fk||fm)$('main').querySelector(fk?`[data-k="${fk}"]`:`[data-m="${fm}"]`)?.focus({preventScroll:true});
-$('hint').textContent='Plus/Minus zählt nur eingetragene Tage bis heute.'+(cfg.start?` Dein Übertrag von ${df(cfg.start)} steckt im Gesamtstand ganz oben.`:'')};
+$('hint').textContent='Plus/Minus zählt nur eingetragene Tage bis heute. Krank und Urlaub zählen als voller Arbeitstag.'+(cfg.start?` Dein Übertrag von ${df(cfg.start)} steckt im Gesamtstand ganz oben.`:'')};
 const form=()=>({art:$('art').value,...($('art').value==='arbeit'?{von:$('von').value,bis:$('bis').value,pause:+$('pause').value||0}:{}),notiz:$('notiz').value.trim()});
 const label=()=>{const e=days[sel];$('ftitle').textContent=fmt(sel,{weekday:'short',day:'numeric',month:'long'});$('del').hidden=!e||!ready};
 const preview=()=>{const k=$('datum').value,e=form(),wk=e.art==='arbeit';$('times').hidden=!wk;for(const i of['von','bis','pause'])$(i).required=wk;
 if(!k||wk&&(!e.von||!e.bis)){$('calc').textContent='Bitte Datum, Beginn und Ende ausfüllen.';return}
-const c=calc(k,e);$('calc').textContent=wk?`${hm(c.ist)} Stunden gearbeitet, ${Math.round(c.diff)?df(c.diff)+(c.diff>0?' Überstunden':' Stunden'):'genau im Soll'}${mins(e.bis)<=mins(e.von)?'. Ende am nächsten Tag':''}`:e.art==='ausgleich'?`Zieht ${hm(c.soll)} Stunden vom Stand ab.`:'Zählt neutral, kein Plus und kein Minus.'};
+const c=calc(k,e);$('calc').textContent=wk?`${hm(c.ist)} Stunden gearbeitet, ${Math.round(c.diff)?df(c.diff)+(c.diff>0?' Überstunden':' Stunden'):'genau im Soll'}${mins(e.bis)<=mins(e.von)?'. Ende am nächsten Tag':''}`:e.art==='ausgleich'?`Zieht ${hm(c.soll)} Stunden vom Stand ab.`:e.art==='feiertag'?'Zählt neutral, kein Plus und kein Minus.':c.soll?`Zählt als ${hm(c.ist)} Stunden.`+(e.art==='urlaub'?` Danach hast du ${k.slice(0,4)} noch ${cfg.urlaub-used(k.slice(0,4),k)-1} von ${cfg.urlaub} Urlaubstagen.`:''):'An diesem Tag musst du nicht arbeiten, er zählt 0 Stunden'+(e.art==='urlaub'?' und kostet keinen Urlaubstag.':'.')};
 const fill=()=>{const e=days[sel];$('datum').value=sel;$('art').value=e?(NAMES[e.art]?e.art:'arbeit'):holiday(sel)&&day(sel).getDay()%6?'feiertag':'arbeit';$('von').value=e?.von||cfg.von;$('bis').value=e?.bis||cfg.bis;$('pause').value=e?.pause??cfg.pause;$('notiz').value=e?.notiz||'';dirty=false;label();preview()};
-const fillSet=()=>{for(const i of['woche','pause','von','bis'])$('s-'+i).value=cfg[i];$('s-start').value=cfg.start/60};
+const fillSet=()=>{for(const i of['woche','pause','von','bis','urlaub'])$('s-'+i).value=cfg[i];$('s-start').value=cfg.start/60};
 const show=d=>{d.querySelector('.err').textContent='';$('msg').hidden=true;if(!d.open)d.showModal()};
 const edit=k=>{sel=k;fill();show($('fd'))};
 const draw=()=>{head();drawView();if($('fd').open){if(dirty){label();preview()}else fill()}if($('sd').open&&!sdirty)fillSet()};
@@ -162,7 +163,7 @@ $('f').onsubmit=async v=>{v.preventDefault();const k=$('datum').value,e=form();i
 $('del').onclick=async()=>{if(await change(sel,null,'Eintrag gelöscht')){dirty=false;draw()}};
 $('f').oninput=v=>{$('fd').querySelector('.err').textContent='';if(v.target.id==='datum'){const k=$('datum').value;if(!k)return;sel=k;if(days[k]||!dirty)fill();else{label();preview()}return}dirty=true;preview()};
 $('s').oninput=v=>{if(v.target.id!=='imp')sdirty=true};
-$('s').onsubmit=async v=>{v.preventDefault();const n={woche:+$('s-woche').value,pause:+$('s-pause').value,von:$('s-von').value,bis:$('s-bis').value,start:Math.round(+$('s-start').value*60)};if(await run(()=>db.doc('einstellungen/app').set(n),'Einstellungen gesichert')){sdirty=false;draw()}};
+$('s').onsubmit=async v=>{v.preventDefault();const n={woche:+$('s-woche').value,pause:+$('s-pause').value,von:$('s-von').value,bis:$('s-bis').value,start:Math.round(+$('s-start').value*60),urlaub:+$('s-urlaub').value};if(await run(()=>db.doc('einstellungen/app').set(n),'Einstellungen gesichert')){sdirty=false;draw()}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('fd').onclose=()=>dirty=false;$('sd').onclose=()=>sdirty=false;
 for(const d of[$('fd'),$('sd')])d.onclick=v=>{if(v.target===d&&!dirty&&!sdirty)d.close()};
@@ -184,10 +185,10 @@ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))
 const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
 const clean=raw=>{const o={},T=/^([01]\d|2[0-3]):[0-5]\d$/,num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b;for(const k in raw){const v=raw[k];if(!v||typeof v!=='object')continue;
 if(/^tage\/\d{4}-\d\d-\d\d$/.test(k)&&key(day(k.slice(5)))===k.slice(5)){const n=String(v.notiz||'').slice(0,200);if(NAMES[v.art])o[k]={art:v.art,notiz:n};else if(v.art==='arbeit'&&T.test(v.von)&&T.test(v.bis)&&num(v.pause,0,600))o[k]={art:'arbeit',von:v.von,bis:v.bis,pause:v.pause,notiz:n}}
-else if(k==='einstellungen/app'&&num(v.woche,1,80)&&num(v.pause,0,600)&&T.test(v.von)&&T.test(v.bis)&&num(v.start,-6e5,6e5))o[k]={woche:v.woche,pause:v.pause,von:v.von,bis:v.bis,start:v.start}}return o};
+else if(k==='einstellungen/app'&&num(v.woche,1,80)&&num(v.pause,0,600)&&T.test(v.von)&&T.test(v.bis)&&num(v.start,-6e5,6e5))o[k]={woche:v.woche,pause:v.pause,von:v.von,bis:v.bis,start:v.start,urlaub:num(v.urlaub,0,365)?v.urlaub:STD.urlaub}}return o};
 $('imp').onchange=async()=>{const file=$('imp').files[0];$('imp').value='';if(!file)return;let x;try{const j=JSON.parse(await file.text());if(j.app!==KEY)throw 0;x=clean(j.daten)}catch{return tell('Diese Datei ist keine Sicherung aus der Stunden-App.')}
 const now=db.all(),old={};for(const k in x)old[k]=now[k]||null;const n=Object.keys(x).filter(k=>k[0]==='t').length;if(await run(()=>db.merge(x),n+(n===1?' Tag geladen':' Tage geladen'),()=>run(()=>db.merge(old),'Rückgängig gemacht'))){sdirty=false;draw()}};
-const IDS=['datum','art','von','bis','pause','notiz'],SIDS=['s-woche','s-pause','s-von','s-bis','s-start'],vals=a=>a.map(i=>$(i).value);
+const IDS=['datum','art','von','bis','pause','notiz'],SIDS=['s-woche','s-pause','s-von','s-bis','s-start','s-urlaub'],vals=a=>a.map(i=>$(i).value);
 // Safari und die App auf dem Home-Bildschirm haben getrennte Speicher: auf dem iPhone erst installieren, dann eintragen
 const gate=()=>{if(matchMedia('(display-mode:standalone)').matches||navigator.standalone===true)return;const phone=/iPhone|iPod/.test(navigator.userAgent),hide=v=>{$('gate').hidden=!v;document.querySelector('.wrap').inert=v};
 if(!phone){$('gtext').textContent='Diese App ist fürs iPhone gemacht. Öffne diesen Link dort in Safari:';$('steps').hidden=true;$('gnote').textContent=location.href.split('#')[0];$('gopen').hidden=false;$('gopen').onclick=()=>hide(false)}hide(true)};
