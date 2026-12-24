@@ -10,8 +10,9 @@
  Daten (db):
  tage/JJJJ-MM-TT = {art:"arbeit"|"urlaub"|"krank"|"feiertag"|"ausgleich", von:"HH:MM", bis:"HH:MM", pause:Minuten, notiz:"…"}
    von/bis/pause nur bei art "arbeit". bis <= von heißt: Ende am nächsten Tag.
- einstellungen/app = {woche:Stunden, pause:Minuten, von:"HH:MM", bis:"HH:MM", start:Minuten (Übertrag, darf negativ sein), urlaub:Urlaubstage im Jahr}
- Krank und Urlaub zählen als voller Arbeitstag (Wochenstunden / 5), Feiertag ist neutral. Ausgleich zieht einen Tagessoll ab. -->
+ einstellungen/app = {woche:Stunden, pause:Minuten, von:"HH:MM", bis:"HH:MM", start:Minuten (Übertrag, darf negativ sein), urlaub:Urlaubstage im Jahr,
+   fr:{von,bis,pause} oder null (übliche Zeiten am Freitag), feiertage:"by"|"by-ohne"|"de"}
+ Krank, Urlaub und Feiertag zählen als voller Arbeitstag (Wochenstunden / 5). Gesetzliche Feiertage kommen automatisch, ohne Dokument. Ausgleich zieht einen Tagessoll ab. -->
 <style>
 :root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#000;--soft:#636368;--line:#d8d8dc;--fill:#e6e6eb;--seg:#fff;--blue:#0066d6;--btn:#0071eb;--pos:#1c7a35;--neg:#cc0014;--posbg:#dcf5e2;--negbg:#ffe1df;--freebg:#dcebff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#fff;--soft:#a1a1a8;--line:#38383a;--fill:#2c2c2e;--seg:#636366;--blue:#3d9bff;--btn:#0a73e8;--pos:#30d158;--neg:#ff6961;--posbg:#12351c;--negbg:#431917;--freebg:#122c4a}}
@@ -114,7 +115,9 @@ if(window.claude?.hot?.data?.at)off();else{for(const p of s.querySelectorAll('p'
 <div class="tri" id="design" role="group" aria-label="Design"><button type="button" data-d="">Automatisch</button><button type="button" data-d="light">Hell</button><button type="button" data-d="dark">Dunkel</button></div>
 <div class="g"><label><span>Stunden pro Woche</span><input type="number" id="s-woche" min="1" max="80" step="0.25" required></label><label><span>Übertrag (Stunden)</span><input type="number" id="s-start" step="0.25" required></label><label><span>Urlaubstage im Jahr</span><input type="number" id="s-urlaub" min="0" max="365" step="0.5" required></label></div>
 <p class="hint">Die Wochenstunden verteilen sich auf Montag bis Freitag und gelten für alle Tage. Übertrag sind Überstunden von früher, bei Minusstunden mit Minus davor.</p>
-<div class="g"><label><span>Üblicher Beginn</span><input type="time" id="s-von" required></label><label><span>Übliches Ende</span><input type="time" id="s-bis" required></label><label><span>Übliche Pause (Min.)</span><input type="number" id="s-pause" min="0" max="600" required></label></div><p class="err" role="alert"></p>
+<div class="g"><label><span>Üblicher Beginn</span><input type="time" id="s-von" required></label><label><span>Übliches Ende</span><input type="time" id="s-bis" required></label><label><span>Übliche Pause (Min.)</span><input type="number" id="s-pause" min="0" max="600" required></label></div>
+<div class="g"><label><span>Freitag</span><select id="s-fr"><option value="">Wie sonst</option><option value="1">Eigene Zeiten</option></select></label><label class="fr"><span>Beginn am Freitag</span><input type="time" id="s-fr-von"></label><label class="fr"><span>Ende am Freitag</span><input type="time" id="s-fr-bis"></label><label class="fr"><span>Pause am Freitag</span><input type="number" id="s-fr-pause" min="0" max="600"></label></div>
+<div class="g"><label><span>Feiertage</span><select id="s-feiertage"><option value="by">Bayern</option><option value="by-ohne">Bayern ohne 15. August</option><option value="de">Nur bundesweit</option></select></label></div><p class="err" role="alert"></p>
 <div id="bak" hidden style="display:grid;gap:10px"><button type="button" class="wide" id="exp">Sicherung speichern</button><label class="wide">Sicherung laden<input type="file" id="imp" accept=".json,application/json" hidden></label><p class="hint">Deine Stunden liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, vor allem vor einem Handywechsel.</p></div></form></dialog>
 <div id="msg" role="status" hidden><span></span><button hidden>Rückgängig</button></div>
 <script>{
@@ -128,15 +131,19 @@ const hm=m=>{m=Math.round(m);const a=Math.abs(m);return(m<0?'−':'')+Math.floor
 const df=m=>(Math.round(m)>0?'+':'')+hm(m),cl=m=>Math.round(m)<0?'neg':Math.round(m)>0?'pos':'';
 const fmt=(k,o)=>day(k).toLocaleDateString('de-DE',o);
 const NAMES={urlaub:'Urlaub',krank:'Krank',feiertag:'Feiertag',ausgleich:'Überstunden abgebaut'};
-const STD={woche:40,pause:30,von:'08:00',bis:'16:30',start:0,urlaub:30};
+const STD={woche:40,pause:30,von:'08:00',bis:'16:30',start:0,urlaub:30,fr:null,feiertage:'by'};
 let cfg={...STD},days={},db=null,ready=false,view='monat',at=today(),sel=today(),dirty=false,sdirty=false,lastToday=today();
-// Bundesweite Feiertage
+// Bundesweite Feiertage, dazu Bayern
 const hc={};
-const holiday=k=>{const y=+k.slice(0,4);if(!hc[y]){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,g=Math.floor((8*b+13)/25),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),l=(32+2*e+2*i-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),q=h+l-7*m+114,o=y+'-'+p2(Math.floor(q/31))+'-'+p2(q%31+1);
-hc[y]={[y+'-01-01']:'Neujahr',[add(o,-2)]:'Karfreitag',[add(o,1)]:'Ostermontag',[y+'-05-01']:'Tag der Arbeit',[add(o,39)]:'Christi Himmelfahrt',[add(o,50)]:'Pfingstmontag',[y+'-10-03']:'Tag der Deutschen Einheit',[y+'-12-25']:'1. Weihnachtstag',[y+'-12-26']:'2. Weihnachtstag'}}return hc[y][k]};
+const holiday=k=>{const y=+k.slice(0,4),z=cfg.feiertage+y;if(!hc[z]){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,g=Math.floor((8*b+13)/25),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),l=(32+2*e+2*i-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),q=h+l-7*m+114,o=y+'-'+p2(Math.floor(q/31))+'-'+p2(q%31+1);
+hc[z]={[y+'-01-01']:'Neujahr',[add(o,-2)]:'Karfreitag',[add(o,1)]:'Ostermontag',[y+'-05-01']:'Tag der Arbeit',[add(o,39)]:'Christi Himmelfahrt',[add(o,50)]:'Pfingstmontag',[y+'-10-03']:'Tag der Deutschen Einheit',[y+'-12-25']:'1. Weihnachtstag',[y+'-12-26']:'2. Weihnachtstag',...(cfg.feiertage==='de'?{}:{[y+'-01-06']:'Heilige Drei Könige',[add(o,60)]:'Fronleichnam',[y+'-11-01']:'Allerheiligen'}),...(cfg.feiertage==='by'?{[y+'-08-15']:'Mariä Himmelfahrt'}:{})}}return hc[z][k]};
 const mins=t=>{const m=/^(\d\d):(\d\d)$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
-const base=k=>{const w=day(k).getDay();return w===0||w===6||holiday(k)?0:cfg.woche*60/5};
-const calc=(k,e)=>{let soll=base(k),ist=0;if(e){if(e.art==='krank'||e.art==='urlaub')ist=soll;else if(e.art==='feiertag')soll=0;else if(e.art!=='ausgleich'){const a=mins(e.von),b=mins(e.bis);if(a!==null&&b!==null)ist=Math.max(0,(b<=a?b+1440:b)-a-(+e.pause||0))}}return{soll,ist,diff:ist-soll}};
+const full=k=>day(k).getDay()%6?cfg.woche*60/5:0; // Tagessoll ohne Feiertage
+const base=k=>holiday(k)?0:full(k); // zu arbeitende Minuten
+// Krank, Urlaub und Feiertag zählen als voller Tag. Arbeit am Feiertag ist ganz Plus.
+const calc=(k,e)=>{if(e?['urlaub','krank','feiertag'].includes(e.art):holiday(k)){const d=full(k);return{soll:d,ist:d,diff:0}}
+const soll=base(k);let ist=0;if(e&&e.art!=='ausgleich'){const a=mins(e.von),b=mins(e.bis);if(a!==null&&b!==null)ist=Math.max(0,(b<=a?b+1440:b)-a-(+e.pause||0))}return{soll,ist,diff:ist-soll}};
+const usual=k=>day(k).getDay()===5&&cfg.fr||cfg;
 const missing=()=>{const ks=Object.keys(days).sort(),t=today(),r=[];if(ks.length)for(let k=ks[0];k<t;k=add(k,1))if(!days[k]&&base(k))r.push(k);return r};
 let local=!window.claude&&!/claude/i.test(location.hostname);
 const tell=(t,undo)=>{const dl=document.querySelector('dialog[open] .err');if(dl){dl.textContent=t;return}const m=$('msg');m.hidden=false;m.children[0].textContent=t;const b=m.children[1];b.hidden=!undo;b.onclick=()=>{m.hidden=true;undo()};clearTimeout(tell.t);tell.t=setTimeout(()=>m.hidden=true,8000)};
@@ -150,7 +157,7 @@ $('stext').textContent=!Object.keys(days).length&&!cfg.start?'Noch nichts einget
 $('open').hidden=!n.length;$('open').textContent=n.length===1?'1 Arbeitstag ohne Eintrag':n.length+' Arbeitstage ohne Eintrag';$('open').onclick=()=>{at=n[0];drawView();edit(n[0])}};
 const row=k=>{const e=days[k],c=calc(k,e),work=e&&!NAMES[e.art],t=today();
 const txt=e?(work?'Gearbeitet':NAMES[e.art]):holiday(k)||(day(k).getDay()%6===0?'Wochenende':k<t?'Kein Eintrag':k===t?'Heute noch offen':'Noch offen');
-return `<button class="day" data-k="${k}"><span><b>${fmt(k,{weekday:'short'})}</b><small>${fmt(k,{day:'numeric',month:'numeric'})}</small></span><span>${work?esc(e.von)+' bis '+esc(e.bis):txt}<small>${[work?(+e.pause||0)+' Min. Pause':'',e?.notiz?esc(e.notiz):''].filter(Boolean).join(' · ')}</small></span><span class="n">${e?`<span class="${cl(c.diff)}">${df(c.diff)}</span><small>${c.ist?hm(c.ist)+' Std.':''}</small>`:''}</span></button>`};
+return `<button class="day" data-k="${k}"><span><b>${fmt(k,{weekday:'short'})}</b><small>${fmt(k,{day:'numeric',month:'numeric'})}</small></span><span>${work?esc(e.von)+' bis '+esc(e.bis):txt}<small>${[work?(+e.pause||0)+' Min. Pause':'',e?.notiz?esc(e.notiz):''].filter(Boolean).join(' · ')}</small></span><span class="n">${e||holiday(k)&&c.soll?`<span class="${cl(c.diff)}">${df(c.diff)}</span><small>${c.ist?hm(c.ist)+' Std.':''}</small>`:''}</span></button>`};
 const cell=k=>{const e=days[k],c=calc(k,e),w=day(k).getDay()%6===0,h=holiday(k),free=e?['urlaub','krank','feiertag'].includes(e.art):h;
 const t=free?(e?.art==='urlaub'?'Urlaub':e?.art==='krank'?'Krank':'Frei'):e?df(c.diff):'';
 const cls=(free?'f':e?Math.round(c.diff)<0?'m':'p':'')+(w?' we':'')+(k===today()?' today':'');
@@ -163,18 +170,19 @@ const extra=[['urlaub','Urlaubstage'],['krank','Kranktage'],['ausgleich','Abgeba
 $('sum').innerHTML=`<svg viewBox="0 0 104 104" role="img" aria-label="${Math.round(p*100)} Prozent vom ${nm}"><circle cx="52" cy="52" r="44"/>${p>0?`<circle cx="52" cy="52" r="44" transform="rotate(-90 52 52)" stroke-dasharray="${Math.min(1,p)*L} ${L}"/>`:''}<text x="52" y="60">${Math.round(p*100)} %</text></svg><dl><div><dt>Stunden</dt><dd>${hm(r.ist)}</dd></div><div><dt>${nm}</dt><dd>${hm(r.soll)}</dd></div><div><dt>Plus/Minus</dt><dd class="${cl(r.diff)}">${df(r.diff)}</dd></div>${extra}${view==='woche'?'':`<div><dt>Urlaub übrig ${at.slice(0,4)}</dt><dd>${cfg.urlaub-used(at.slice(0,4))} von ${cfg.urlaub}</dd></div>`}</dl>`;
 let h='';
 if(view==='woche'){h='<div class="card list">';for(let k=a;k<=b;k=add(k,1))h+=row(k);h+='</div>'}
-else if(view==='monat'){let c=['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')+'<i></i>'.repeat((day(a).getDay()+6)%7),l='';for(let k=a;k<=b;k=add(k,1)){c+=cell(k);if(days[k])l+=row(k)}
+else if(view==='monat'){let c=['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')+'<i></i>'.repeat((day(a).getDay()+6)%7),l='';for(let k=a;k<=b;k=add(k,1)){c+=cell(k);if(days[k]||holiday(k))l+=row(k)}
 h=`<div class="two m"><div class="card cal">${c}</div><div><h3>Einträge im ${fmt(at,{month:'long'})}</h3><div class="card list">${l||'<p class="empty">Noch keine Einträge. Tippe im Kalender auf einen Tag.</p>'}</div></div></div>`}
 else{h='<div id="months">';for(let i=0;i<12;i++){const k=at.slice(0,5)+p2(i+1)+'-01',m=stats(k,mEnd(k));h+=`<button data-m="${k}"><span>${fmt(k,{month:'long'})}</span><strong class="${m.n?cl(m.diff):''}">${m.n?df(m.diff):'–'}</strong><small>${hm(m.ist)} von ${hm(m.soll)}</small><span class="track"><i style="width:${m.soll?Math.min(100,m.ist/m.soll*100):0}%"></i></span></button>`}h+='</div>'}
 $('main').innerHTML=h;if(fk||fm)$('main').querySelector(fk?`[data-k="${fk}"]`:`[data-m="${fm}"]`)?.focus({preventScroll:true});
-$('hint').textContent='Plus/Minus zählt nur eingetragene Tage bis heute. Krank und Urlaub zählen als voller Arbeitstag.'+(cfg.start?` Dein Übertrag von ${df(cfg.start)} steckt im Gesamtstand ganz oben.`:'')};
+$('hint').textContent='Plus/Minus zählt nur eingetragene Tage bis heute. Krank, Urlaub und Feiertage zählen als voller Arbeitstag.'+(cfg.start?` Dein Übertrag von ${df(cfg.start)} steckt im Gesamtstand ganz oben.`:'')};
 const form=()=>({art:$('art').value,...($('art').value==='arbeit'?{von:$('von').value,bis:$('bis').value,pause:+$('pause').value||0}:{}),notiz:$('notiz').value.trim()});
 const label=()=>{const e=days[sel];$('ftitle').textContent=fmt(sel,{weekday:'short',day:'numeric',month:'long'});$('del').hidden=!e||!ready};
 const preview=()=>{const k=$('datum').value,e=form(),wk=e.art==='arbeit';$('times').hidden=!wk;for(const i of['von','bis','pause'])$(i).required=wk;
 if(!k||wk&&(!e.von||!e.bis)){$('calc').textContent='Bitte Datum, Beginn und Ende ausfüllen.';return}
-const c=calc(k,e);$('calc').textContent=wk?`${hm(c.ist)} Stunden gearbeitet, ${Math.round(c.diff)?df(c.diff)+(c.diff>0?' Überstunden':' Stunden'):'genau im Soll'}${mins(e.bis)<=mins(e.von)?'. Ende am nächsten Tag':''}`:e.art==='ausgleich'?`Zieht ${hm(c.soll)} Stunden vom Stand ab.`:e.art==='feiertag'?'Zählt neutral, kein Plus und kein Minus.':c.soll?`Zählt als ${hm(c.ist)} Stunden.`+(e.art==='urlaub'?` Danach hast du ${k.slice(0,4)} noch ${cfg.urlaub-used(k.slice(0,4),k)-1} von ${cfg.urlaub} Urlaubstagen.`:''):'An diesem Tag musst du nicht arbeiten, er zählt 0 Stunden'+(e.art==='urlaub'?' und kostet keinen Urlaubstag.':'.')};
-const fill=()=>{const e=days[sel];$('datum').value=sel;$('art').value=e?(NAMES[e.art]?e.art:'arbeit'):holiday(sel)&&day(sel).getDay()%6?'feiertag':'arbeit';$('von').value=e?.von||cfg.von;$('bis').value=e?.bis||cfg.bis;$('pause').value=e?.pause??cfg.pause;$('notiz').value=e?.notiz||'';dirty=false;label();preview()};
-const fillSet=()=>{for(const i of['woche','pause','von','bis','urlaub'])$('s-'+i).value=cfg[i];$('s-start').value=cfg.start/60};
+const c=calc(k,e);$('calc').textContent=wk?`${hm(c.ist)} Stunden gearbeitet, ${Math.round(c.diff)?df(c.diff)+(c.diff>0?' Überstunden':' Stunden'):'genau im Soll'}${mins(e.bis)<=mins(e.von)?'. Ende am nächsten Tag':''}`:e.art==='ausgleich'?`Zieht ${hm(c.soll)} Stunden vom Stand ab.`:e.art==='urlaub'&&holiday(k)?`${holiday(k)} ist schon frei und kostet keinen Urlaubstag.`:c.soll?`Zählt als ${hm(c.ist)} Stunden.`+(e.art==='urlaub'?` Danach hast du ${k.slice(0,4)} noch ${cfg.urlaub-used(k.slice(0,4),k)-1} von ${cfg.urlaub} Urlaubstagen.`:''):'An diesem Tag musst du nicht arbeiten, er zählt 0 Stunden'+(e.art==='urlaub'?' und kostet keinen Urlaubstag.':'.')};
+const fill=()=>{const e=days[sel];$('datum').value=sel;$('art').value=e?(NAMES[e.art]?e.art:'arbeit'):holiday(sel)&&day(sel).getDay()%6?'feiertag':'arbeit';$('von').value=e?.von||usual(sel).von;$('bis').value=e?.bis||usual(sel).bis;$('pause').value=e?.pause??usual(sel).pause;$('notiz').value=e?.notiz||'';dirty=false;label();preview()};
+const fillSet=()=>{for(const i of['woche','pause','von','bis','urlaub'])$('s-'+i).value=cfg[i];$('s-start').value=cfg.start/60;$('s-fr').value=cfg.fr?'1':'';for(const i of['von','bis','pause'])$('s-fr-'+i).value=(cfg.fr||cfg)[i];$('s-feiertage').value=cfg.feiertage;frei()};
+const frei=()=>document.querySelectorAll('.fr').forEach(l=>{l.hidden=!$('s-fr').value;l.querySelector('input').required=!l.hidden});
 const show=d=>{d.querySelector('.err').textContent='';$('msg').hidden=true;if(!d.open)d.showModal()};
 const edit=k=>{sel=k;fill();show($('fd'))};
 const draw=()=>{head();drawView();if($('fd').open){if(dirty){label();preview()}else fill()}if($('sd').open&&!sdirty)fillSet()};
@@ -185,8 +193,8 @@ const change=(k,e,ok)=>{const old=days[k]?{...days[k]}:null;return run(()=>put(k
 $('f').onsubmit=async v=>{v.preventDefault();const k=$('datum').value,e=form();if(e.art==='arbeit'&&!calc(k,e).ist)return tell('Die Pause ist länger als die Arbeitszeit. Bitte prüfe die Zeiten.');at=k;if(await change(k,e,fmt(k,{weekday:'long',day:'numeric',month:'long'})+' gesichert')){dirty=false;draw()}};
 $('del').onclick=async()=>{if(await change(sel,null,'Eintrag gelöscht')){dirty=false;draw()}};
 $('f').oninput=v=>{$('fd').querySelector('.err').textContent='';if(v.target.id==='datum'){const k=$('datum').value;if(!k)return;sel=k;if(days[k]||!dirty)fill();else{label();preview()}return}dirty=true;preview()};
-$('s').oninput=v=>{if(v.target.id!=='imp')sdirty=true};
-$('s').onsubmit=async v=>{v.preventDefault();const n={woche:+$('s-woche').value,pause:+$('s-pause').value,von:$('s-von').value,bis:$('s-bis').value,start:Math.round(+$('s-start').value*60),urlaub:+$('s-urlaub').value};if(await run(()=>db.doc('einstellungen/app').set(n),'Einstellungen gesichert')){sdirty=false;draw()}};
+$('s').oninput=v=>{frei();if(v.target.id!=='imp')sdirty=true};
+$('s').onsubmit=async v=>{v.preventDefault();const n={woche:+$('s-woche').value,pause:+$('s-pause').value,von:$('s-von').value,bis:$('s-bis').value,start:Math.round(+$('s-start').value*60),urlaub:+$('s-urlaub').value,fr:$('s-fr').value?{von:$('s-fr-von').value,bis:$('s-fr-bis').value,pause:+$('s-fr-pause').value}:null,feiertage:$('s-feiertage').value};if(await run(()=>db.doc('einstellungen/app').set(n),'Einstellungen gesichert')){sdirty=false;draw()}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('fd').onclose=()=>dirty=false;$('sd').onclose=()=>sdirty=false;
 for(const d of[$('fd'),$('sd')])d.onclick=v=>{if(v.target===d&&!dirty&&!sdirty)d.close()};
@@ -210,10 +218,10 @@ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))
 const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
 const clean=raw=>{const o={},T=/^([01]\d|2[0-3]):[0-5]\d$/,num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b;for(const k in raw){const v=raw[k];if(!v||typeof v!=='object')continue;
 if(/^tage\/\d{4}-\d\d-\d\d$/.test(k)&&key(day(k.slice(5)))===k.slice(5)){const n=String(v.notiz||'').slice(0,200);if(NAMES[v.art])o[k]={art:v.art,notiz:n};else if(v.art==='arbeit'&&T.test(v.von)&&T.test(v.bis)&&num(v.pause,0,600))o[k]={art:'arbeit',von:v.von,bis:v.bis,pause:v.pause,notiz:n}}
-else if(k==='einstellungen/app'&&num(v.woche,1,80)&&num(v.pause,0,600)&&T.test(v.von)&&T.test(v.bis)&&num(v.start,-6e5,6e5))o[k]={woche:v.woche,pause:v.pause,von:v.von,bis:v.bis,start:v.start,urlaub:num(v.urlaub,0,365)?v.urlaub:STD.urlaub}}return o};
+else if(k==='einstellungen/app'&&num(v.woche,1,80)&&num(v.pause,0,600)&&T.test(v.von)&&T.test(v.bis)&&num(v.start,-6e5,6e5))o[k]={woche:v.woche,pause:v.pause,von:v.von,bis:v.bis,start:v.start,urlaub:num(v.urlaub,0,365)?v.urlaub:STD.urlaub,fr:v.fr&&T.test(v.fr.von)&&T.test(v.fr.bis)&&num(v.fr.pause,0,600)?{von:v.fr.von,bis:v.fr.bis,pause:v.fr.pause}:null,feiertage:['by','by-ohne','de'].includes(v.feiertage)?v.feiertage:'by'}}return o};
 $('imp').onchange=async()=>{const file=$('imp').files[0];$('imp').value='';if(!file)return;let x;try{const j=JSON.parse(await file.text());if(j.app!==KEY)throw 0;x=clean(j.daten)}catch{return tell('Diese Datei ist keine Sicherung aus der Stunden-App.')}
 const now=db.all(),old={};for(const k in x)old[k]=now[k]||null;const n=Object.keys(x).filter(k=>k[0]==='t').length;if(await run(()=>db.merge(x),n+(n===1?' Tag geladen':' Tage geladen'),()=>run(()=>db.merge(old),'Rückgängig gemacht'))){sdirty=false;draw()}};
-const IDS=['datum','art','von','bis','pause','notiz'],SIDS=['s-woche','s-pause','s-von','s-bis','s-start','s-urlaub'],vals=a=>a.map(i=>$(i).value);
+const IDS=['datum','art','von','bis','pause','notiz'],SIDS=['s-woche','s-pause','s-von','s-bis','s-start','s-urlaub','s-fr','s-fr-von','s-fr-bis','s-fr-pause','s-feiertage'],vals=a=>a.map(i=>$(i).value);
 // Safari und die App auf dem Home-Bildschirm haben getrennte Speicher: auf dem iPhone erst installieren, dann eintragen
 const gate=()=>{if(matchMedia('(display-mode:standalone)').matches||navigator.standalone===true)return;const phone=/iPhone|iPod/.test(navigator.userAgent),hide=v=>{$('gate').hidden=!v;document.querySelector('.wrap').inert=v};
 if(!phone){$('gtext').textContent='Diese App ist fürs iPhone gemacht. Öffne diesen Link dort in Safari:';$('steps').hidden=true;$('gnote').textContent=location.href.split('#')[0];$('gopen').hidden=false;$('gopen').onclick=()=>hide(false)}hide(true)};
@@ -222,7 +230,7 @@ const swipe=(el,fn)=>{let x,y;el.addEventListener('touchstart',e=>{const t=e.tou
 swipe(document.querySelector('.wrap'),(dx,dy,x)=>{if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&x>30&&x<innerWidth-30)step(dx<0?1:-1)});
 document.querySelectorAll('.sh').forEach(h=>swipe(h,(dx,dy)=>{if(dy>50&&!dirty&&!sdirty)h.closest('dialog').close()}));
 const start=async st=>{st=st||{};if(st.at){at=st.at;view=st.view||view;sel=st.sel||sel}draw();
-if(st.f){edit(sel);IDS.forEach((i,n)=>$(i).value=st.f[n]);dirty=true;preview()}if(st.s){fillSet();show($('sd'));SIDS.forEach((i,n)=>$(i).value=st.s[n]);sdirty=true}
+if(st.f){edit(sel);IDS.forEach((i,n)=>$(i).value=st.f[n]);dirty=true;preview()}if(st.s){fillSet();show($('sd'));SIDS.forEach((i,n)=>$(i).value=st.s[n]);frei();sdirty=true}
 const fail=t=>{if(ready)tell('Die Anzeige ist vielleicht nicht aktuell.');else{$('saldo').textContent='–';$('stext').textContent=t}};
 let timer=setTimeout(()=>fail('Deine Stunden sind gerade nicht erreichbar. Ich versuche es weiter.'),10000);
 if(local)gate();if(local){try{db=store()}catch{clearTimeout(timer);return fail('Der Speicher auf diesem Gerät ist gesperrt. Öffne die Seite nicht im privaten Modus.')}
