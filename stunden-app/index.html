@@ -3,7 +3,7 @@
 <title>Meine Arbeitsstunden</title>
 <meta name="claude:search" content="Persönliche Stunden-App auf Deutsch im iOS-Stil: Startanimation mit Uhr und Monatskalender mit Plus und Minus je Tag, dazu Wochen- und Jahresübersicht. Ein Menü für den Tag lässt sich von links hereinziehen. Man trägt Beginn, Ende und Pause ein, außerdem Urlaub, Krankheit, Feiertage und Überstundenabbau. Rechnet alles gegen die Wochenstunden. Auch: Zeiterfassung, Stundenzettel, Arbeitszeitkonto, timesheet.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="2026-12-25.1"><!-- bei jeder Änderung hochzählen, sonst lädt die installierte App nicht von selbst neu -->
+<meta name="app-version" content="2026-12-25.2"><!-- bei jeder Änderung hochzählen, sonst lädt die installierte App nicht von selbst neu -->
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stunden">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
@@ -12,7 +12,7 @@
  tage/JJJJ-MM-TT = {art:"arbeit"|"urlaub"|"krank"|"feiertag"|"ausgleich", von:"HH:MM", bis:"HH:MM", pause:Minuten, notiz:"…"}
    von/bis/pause nur bei art "arbeit". bis <= von heißt: Ende am nächsten Tag.
  einstellungen/app = {woche:Stunden, pause:Minuten, von:"HH:MM", bis:"HH:MM", start:Minuten (Übertrag, darf negativ sein), urlaub:Urlaubstage im Jahr,
-   fr:{von,bis,pause} oder null (übliche Zeiten am Freitag), feiertage:"by"|"by-ohne"|"de"}
+   fr:{von,bis,pause} oder null (übliche Zeiten am Freitag), feiertage:"by"|"by-ohne"|"de", vorgabe:2}
  Krank, Urlaub und Feiertag zählen als voller Arbeitstag (Wochenstunden / 5). Gesetzliche Feiertage kommen automatisch, ohne Dokument. Ausgleich zieht einen Tagessoll ab. -->
 <style>
 :root{color-scheme:light;--bg:#f2f2f7;--sheet:#f2f2f7;--card:#fff;--ink:#000;--soft:#636368;--line:#d8d8dc;--fill:#e6e6eb;--seg:#fff;--blue:#0066d6;--btn:#0071eb;--pos:#1c7a35;--neg:#cc0014;--posbg:#dcf5e2;--negbg:#ffe1df;--freebg:#dcebff}
@@ -154,7 +154,7 @@ const hm=m=>{m=Math.round(m);const a=Math.abs(m);return(m<0?'−':'')+Math.floor
 const df=m=>(Math.round(m)>0?'+':'')+hm(m),cl=m=>Math.round(m)<0?'neg':Math.round(m)>0?'pos':'';
 const fmt=(k,o)=>day(k).toLocaleDateString('de-DE',o);
 const NAMES={urlaub:'Urlaub',krank:'Krank',feiertag:'Feiertag',ausgleich:'Überstunden abgebaut'};
-const STD={woche:40,pause:30,von:'08:00',bis:'16:30',start:0,urlaub:30,fr:null,feiertage:'by'};
+const STD={woche:40,pause:45,von:'06:00',bis:'15:30',start:0,urlaub:30,fr:{von:'06:00',bis:'12:15',pause:15},feiertage:'by'};
 let cfg={...STD},days={},db=null,ready=false,view='monat',at=today(),sel=today(),dirty=false,sdirty=false,lastToday=today();
 // Bundesweite Feiertage, dazu Bayern
 const hc={};
@@ -237,7 +237,7 @@ $('datum').onclick=()=>{try{$('datum').showPicker()}catch{}};
 $('f').addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;const d=b.dataset;if(d.step){$('datum').value=add(sel,+d.step);dated()}else if(d.a){if(d.a!=='frei')$('art').value=d.a;else if(!['urlaub','ausgleich'].includes($('art').value))$('art').value='urlaub';touched()}else if(d.w){$('art').value=d.w;touched()}else if(d.p){$('pause').value=d.p;touched()}
 else if(d.t){const m=mins($(d.t).value);if(m===null)return;const n=((Math.round(m/15)*15===m?m+ +d.n:(+d.n>0?Math.ceil(m/15):Math.floor(m/15))*15)+1440)%1440;$(d.t).value=p2(Math.floor(n/60))+':'+p2(n%60);touched()}});
 $('s').oninput=v=>{frei();if(v.target.id!=='imp')sdirty=true};
-$('s').onsubmit=async v=>{v.preventDefault();const n={woche:+$('s-woche').value,pause:+$('s-pause').value,von:$('s-von').value,bis:$('s-bis').value,start:Math.round(+$('s-start').value*60),urlaub:+$('s-urlaub').value,fr:$('s-fr').value?{von:$('s-fr-von').value,bis:$('s-fr-bis').value,pause:+$('s-fr-pause').value}:null,feiertage:$('s-feiertage').value};if(await run(()=>db.doc('einstellungen/app').set(n),'Einstellungen gesichert')){sdirty=false;draw()}};
+$('s').onsubmit=async v=>{v.preventDefault();const n={woche:+$('s-woche').value,pause:+$('s-pause').value,von:$('s-von').value,bis:$('s-bis').value,start:Math.round(+$('s-start').value*60),urlaub:+$('s-urlaub').value,fr:$('s-fr').value?{von:$('s-fr-von').value,bis:$('s-fr-bis').value,pause:+$('s-fr-pause').value}:null,feiertage:$('s-feiertage').value,vorgabe:2};if(await run(()=>db.doc('einstellungen/app').set(n),'Einstellungen gesichert')){sdirty=false;draw()}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>hide(b.closest('dialog')));
 $('fd').onclose=()=>dirty=false;$('sd').onclose=()=>sdirty=false;
 for(const d of[$('fd'),$('sd')])d.onclick=v=>{if(v.target===d&&!dirty&&!sdirty)hide(d)};
@@ -262,7 +262,7 @@ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))
 const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
 const clean=raw=>{const o={},T=/^([01]\d|2[0-3]):[0-5]\d$/,num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b;for(const k in raw){const v=raw[k];if(!v||typeof v!=='object')continue;
 if(/^tage\/\d{4}-\d\d-\d\d$/.test(k)&&key(day(k.slice(5)))===k.slice(5)){const n=String(v.notiz||'').slice(0,200);if(NAMES[v.art])o[k]={art:v.art,notiz:n};else if(v.art==='arbeit'&&T.test(v.von)&&T.test(v.bis)&&num(v.pause,0,600))o[k]={art:'arbeit',von:v.von,bis:v.bis,pause:v.pause,notiz:n}}
-else if(k==='einstellungen/app'&&num(v.woche,1,80)&&num(v.pause,0,600)&&T.test(v.von)&&T.test(v.bis)&&num(v.start,-6e5,6e5))o[k]={woche:v.woche,pause:v.pause,von:v.von,bis:v.bis,start:v.start,urlaub:num(v.urlaub,0,365)?v.urlaub:STD.urlaub,fr:v.fr&&T.test(v.fr.von)&&T.test(v.fr.bis)&&num(v.fr.pause,0,600)?{von:v.fr.von,bis:v.fr.bis,pause:v.fr.pause}:null,feiertage:['by','by-ohne','de'].includes(v.feiertage)?v.feiertage:'by'}}return o};
+else if(k==='einstellungen/app'&&num(v.woche,1,80)&&num(v.pause,0,600)&&T.test(v.von)&&T.test(v.bis)&&num(v.start,-6e5,6e5))o[k]={woche:v.woche,pause:v.pause,von:v.von,bis:v.bis,start:v.start,urlaub:num(v.urlaub,0,365)?v.urlaub:STD.urlaub,fr:v.fr&&T.test(v.fr.von)&&T.test(v.fr.bis)&&num(v.fr.pause,0,600)?{von:v.fr.von,bis:v.fr.bis,pause:v.fr.pause}:null,feiertage:['by','by-ohne','de'].includes(v.feiertage)?v.feiertage:'by',...(v.vorgabe?{vorgabe:2}:{})}}return o};
 $('imp').onchange=async()=>{const file=$('imp').files[0];$('imp').value='';if(!file)return;let x;try{const j=JSON.parse(await file.text());if(j.app!==KEY)throw 0;x=clean(j.daten)}catch{return tell('Diese Datei ist keine Sicherung aus der Stunden-App.')}
 const now=db.all(),old={};for(const k in x)old[k]=now[k]||null;const n=Object.keys(x).filter(k=>k[0]==='t').length;if(await run(()=>db.merge(x),n+(n===1?' Tag geladen':' Tage geladen'),()=>run(()=>db.merge(old),'Rückgängig gemacht'))){sdirty=false;draw()}};
 const IDS=['datum','art','von','bis','pause','notiz'],SIDS=['s-woche','s-pause','s-von','s-bis','s-start','s-urlaub','s-fr','s-fr-von','s-fr-bis','s-fr-pause','s-feiertage'],vals=a=>a.map(i=>$(i).value);
@@ -291,7 +291,9 @@ if(!db){try{db=store();local=true;$('note').hidden=false}catch{clearTimeout(time
 let a=false,b=false;const got=()=>{if(a&&b){ready=true;lock();clearTimeout(timer);draw()}};
 const err=()=>{clearTimeout(timer);ready=false;lock();fail('Die Verbindung zum Speicher ist weg. Lade die Seite neu.')};
 db.collection('tage').onSnapshot(s=>{days={};s.docs.forEach(d=>{if(/^\d{4}-\d\d-\d\d$/.test(d.id))days[d.id]=d.data()});if(!s.metadata.fromCache)a=true;got()},err);
-db.doc('einstellungen/app').onSnapshot(s=>{cfg={...STD,...(s.exists?s.data():{})};if(!s.metadata.fromCache)b=true;got()},err)};
+db.doc('einstellungen/app').onSnapshot(s=>{cfg={...STD,...(s.exists?s.data():{})};
+// Vor "vorgabe" gespeichert und noch die alte Vorauswahl: neue Vorauswahl nehmen. Eigene Zeiten bleiben.
+if(!cfg.vorgabe&&cfg.von==='08:00'&&cfg.bis==='16:30'&&cfg.pause===30)for(const i of['von','bis','pause','fr'])cfg[i]=STD[i];if(!s.metadata.fromCache)b=true;got()},err)};
 // Installierte App: beim Öffnen und Zurückkehren nach einer neuen Version sehen und sie laden, sobald nichts offen ist
 const mine=document.querySelector('meta[name=app-version]').content;let fresh='',checked=0;
 const renew=()=>{if(!fresh||document.querySelector('dialog[open]')||busy)return;try{if(sessionStorage.getItem('stunden-versuch')===fresh)return;sessionStorage.setItem('stunden-versuch',fresh);sessionStorage.setItem('stunden-update','1')}catch{return}location.reload()};
