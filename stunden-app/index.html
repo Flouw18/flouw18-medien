@@ -88,7 +88,7 @@ dialog form{padding:12px 16px calc(20px + env(safe-area-inset-bottom,0px));displ
 // Nach einer Aktualisierung im selben Fenster nicht noch einmal zeigen
 if(window.claude?.hot?.data?.at)off();else{for(const p of s.querySelectorAll('p'))p.innerHTML=[...p.textContent].map(c=>`<span style="--i:${i++}">${c}</span>`).join('');s.onclick=off;s.onanimationend=e=>{if(e.target===s)off()}}}</script><div class="wrap">
 <header class="bar"><h1>Stunden</h1><button class="round" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><button class="round go" id="plus" aria-label="Heute eintragen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
-<section class="card"><p id="stext" role="status">Wird geladen</p><div id="saldo">…</div><button id="open" hidden></button></section>
+<section class="card"><p id="stext" role="status">Wird geladen</p><div id="saldo">…</div><button id="open" hidden></button><p id="note" class="hint" style="padding:6px 0 0" hidden>Ohne Anmeldung: Deine Stunden werden nur in diesem Browser gespeichert.</p></section>
 <div class="seg" id="seg" role="group" aria-label="Ansicht"><button data-v="woche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Woche</button><button data-v="monat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Monat</button><button data-v="jahr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-9"/></svg>Jahr</button></div>
 <div class="nav"><h2 id="title"></h2><button id="now">Heute</button><button class="round" id="prev" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="round" id="next" aria-label="Weiter"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <section class="card" id="sum"></section>
@@ -130,7 +130,7 @@ const mins=t=>{const m=/^(\d\d):(\d\d)$/.exec(t||'');return m?+m[1]*60+ +m[2]:nu
 const base=k=>{const w=day(k).getDay();return w===0||w===6||holiday(k)?0:cfg.woche*60/5};
 const calc=(k,e)=>{let soll=base(k),ist=0;if(e){if(e.art==='krank'||e.art==='urlaub')ist=soll;else if(e.art==='feiertag')soll=0;else if(e.art!=='ausgleich'){const a=mins(e.von),b=mins(e.bis);if(a!==null&&b!==null)ist=Math.max(0,(b<=a?b+1440:b)-a-(+e.pause||0))}}return{soll,ist,diff:ist-soll}};
 const missing=()=>{const ks=Object.keys(days).sort(),t=today(),r=[];if(ks.length)for(let k=ks[0];k<t;k=add(k,1))if(!days[k]&&base(k))r.push(k);return r};
-const local=!window.claude&&!/claude/i.test(location.hostname);
+let local=!window.claude&&!/claude/i.test(location.hostname);
 const tell=(t,undo)=>{const dl=document.querySelector('dialog[open] .err');if(dl){dl.textContent=t;return}const m=$('msg');m.hidden=false;m.children[0].textContent=t;const b=m.children[1];b.hidden=!undo;b.onclick=()=>{m.hidden=true;undo()};clearTimeout(tell.t);tell.t=setTimeout(()=>m.hidden=true,8000)};
 const total=()=>Object.keys(days).reduce((s,k)=>k<=today()?s+calc(k,days[k]).diff:s,cfg.start);
 const used=(y,skip)=>Object.keys(days).filter(k=>k!==skip&&k.slice(0,4)===y&&days[k].art==='urlaub'&&base(k)).length;
@@ -218,7 +218,8 @@ let timer=setTimeout(()=>fail('Deine Stunden sind gerade nicht erreichbar. Ich v
 if(local)gate();if(local){try{db=store()}catch{clearTimeout(timer);return fail('Der Speicher auf diesem Gerät ist gesperrt. Öffne die Seite nicht im privaten Modus.')}
 $('bak').hidden=false;navigator.storage?.persist?.().catch(()=>{});navigator.serviceWorker?.register('sw.js').catch(()=>{})}
 else db=await(window.claude?.use?.('db')??null);
-if(!db){clearTimeout(timer);return fail('Der Speicher ist hier nicht verfügbar. Öffne die Seite angemeldet in Claude.')}
+// Ohne Anmeldung in Claude: auf dem Gerät speichern und das deutlich sagen
+if(!db){try{db=store();local=true;$('note').hidden=false}catch{clearTimeout(timer);return fail('Dieser Browser erlaubt hier kein Speichern. Öffne den Link in Safari und nicht im privaten Modus.')}}
 let a=false,b=false;const got=()=>{if(a&&b){ready=true;lock();clearTimeout(timer);draw()}};
 const err=()=>{clearTimeout(timer);ready=false;lock();fail('Die Verbindung zum Speicher ist weg. Lade die Seite neu.')};
 db.collection('tage').onSnapshot(s=>{days={};s.docs.forEach(d=>{if(/^\d{4}-\d\d-\d\d$/.test(d.id))days[d.id]=d.data()});if(!s.metadata.fromCache)a=true;got()},err);
