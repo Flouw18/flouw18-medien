@@ -3,7 +3,7 @@
 <title>Meine Arbeitsstunden</title>
 <meta name="claude:search" content="Persönliche Stunden-App auf Deutsch im iOS-Stil: Startanimation mit Uhr und Monatskalender mit Plus und Minus je Tag, dazu Wochen- und Jahresübersicht. Ein Menü für den Tag lässt sich von links hereinziehen. Man trägt Beginn, Ende und Pause ein, außerdem Urlaub, Krankheit, Feiertage und Überstundenabbau. Rechnet alles gegen die Wochenstunden. Auch: Zeiterfassung, Stundenzettel, Arbeitszeitkonto, timesheet.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="2026-12-25.2"><!-- bei jeder Änderung hochzählen, sonst lädt die installierte App nicht von selbst neu -->
+<meta name="app-version" content="2026-12-25.3"><!-- bei jeder Änderung hochzählen, sonst lädt die installierte App nicht von selbst neu -->
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stunden">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
@@ -46,6 +46,7 @@ dl{margin:0;flex:1;display:grid;gap:6px}dl div{display:flex;justify-content:spac
 .cal button{border-radius:12px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 0;gap:2px}
 .cal b{font-weight:500;width:28px;height:28px;border-radius:50%;display:grid;place-items:center}.cal .we b{color:var(--soft)}
 .cal .today b{background:var(--btn);color:#fff;font-weight:700}.cal small{font-size:12px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.cal .hd{font-size:clamp(9px,2.75vw,12px);line-height:1.12;text-align:center;letter-spacing:-.03em}.cal .hol{grid-column:1/-1;background:var(--freebg);border-radius:12px;padding:8px 12px;margin-top:6px;font-size:15px}.cal .hol b{display:inline;font-weight:700;margin-right:6px}
 .cal .p{background:var(--posbg)}.cal .m{background:var(--negbg)}.cal .f{background:var(--freebg)}
 .list{padding:0 0 0 16px;overflow:hidden}
 .day{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;text-align:left;padding:11px 16px 11px 0;min-height:58px}.day+.day{border-top:1px solid var(--line)}
@@ -184,10 +185,12 @@ $('open').hidden=!n.length;$('open').textContent=n.length===1?'1 Arbeitstag ohne
 const row=k=>{const e=days[k],c=calc(k,e),work=e&&!NAMES[e.art],t=today();
 const txt=e?(work?'Gearbeitet':NAMES[e.art]):holiday(k)||(day(k).getDay()%6===0?'Wochenende':k<t?'Kein Eintrag':k===t?'Heute noch offen':'Noch offen');
 return `<button class="day" data-k="${k}"><span><b>${fmt(k,{weekday:'short'})}</b><small>${fmt(k,{day:'numeric',month:'numeric'})}</small></span><span>${work?esc(e.von)+' bis '+esc(e.bis):txt}<small>${[work?(+e.pause||0)+' Min. Pause':'',e?.notiz?esc(e.notiz):''].filter(Boolean).join(' · ')}</small></span><span class="n">${e||holiday(k)&&c.soll?`<span class="${cl(c.diff)}">${df(c.diff)}</span><small>${c.ist?hm(c.ist)+' Std.':''}</small>`:''}</span></button>`};
+// Kurzform für die Kalenderfelder, der volle Name steht unter dem Kalender
+const KURZ={'Neujahr':'Neujahr','Heilige Drei Könige':'Drei<br>Könige','Karfreitag':'Kar-<br>freitag','Ostermontag':'Oster-<br>montag','Tag der Arbeit':'1. Mai','Christi Himmelfahrt':'Himmel-<br>fahrt','Pfingstmontag':'Pfingst-<br>montag','Fronleichnam':'Fron-<br>leichnam','Mariä Himmelfahrt':'Mariä<br>Himmelf.','Tag der Deutschen Einheit':'Tag der<br>Einheit','Allerheiligen':'Aller-<br>heiligen','1. Weihnachtstag':'1. Weih-<br>nachten','2. Weihnachtstag':'2. Weih-<br>nachten'};
 const cell=k=>{const e=days[k],c=calc(k,e),w=day(k).getDay()%6===0,h=holiday(k),free=e?['urlaub','krank','feiertag'].includes(e.art):h;
-const t=free?(e?.art==='urlaub'?'Urlaub':e?.art==='krank'?'Krank':'Frei'):e?df(c.diff):'';
+const t=free?(e?.art==='urlaub'?'Urlaub':e?.art==='krank'?'Krank':h||'Feiertag'):e?df(c.diff):'';
 const cls=(free?'f':e?Math.round(c.diff)<0?'m':'p':'')+(w?' we':'')+(k===today()?' today':'');
-return `<button class="${cls}" data-k="${k}" aria-label="${fmt(k,{weekday:'long',day:'numeric',month:'long'})}${t?', '+t:', kein Eintrag'}${h?', '+h:''}"><b>${+k.slice(8)}</b><small class="${free||!e?'':cl(c.diff)}">${t}</small></button>`};
+return `<button class="${cls}" data-k="${k}" aria-label="${fmt(k,{weekday:'long',day:'numeric',month:'long'})}${t?', '+t:', kein Eintrag'}${h&&h!==t?', '+h:''}"><b>${+k.slice(8)}</b><small class="${free||!e?'':cl(c.diff)}${t===h||t==='Feiertag'?' hd':''}">${t===h?KURZ[h]||h:t}</small></button>`};
 const drawView=()=>{const[a,b]=span(view,at),r=stats(a,b),f=document.activeElement?.dataset,fk=f?.k,fm=f?.m;
 document.querySelectorAll('#seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===view));$('seg').style.setProperty('--at',['woche','monat','jahr'].indexOf(view));
 $('title').textContent=view==='jahr'?at.slice(0,4):view==='monat'?fmt(at,{month:'long',year:'numeric'}):fmt(a,{day:'numeric',month:'short'})+' bis '+fmt(b,{day:'numeric',month:'short'});
@@ -197,8 +200,8 @@ $('sum').innerHTML=`<svg viewBox="0 0 104 104" role="img" aria-label="${Math.rou
 const arc=$('sum').querySelector('circle+circle'),p0=drawView.p||0;drawView.p=p;if(arc&&p0!==p)move(arc,[{strokeDasharray:`${Math.min(1,p0)*L} ${L}`},{strokeDasharray:`${Math.min(1,p)*L} ${L}`}],600);
 let h='';
 if(view==='woche'){h='<div class="card list">';for(let k=a;k<=b;k=add(k,1))h+=row(k);h+='</div>'}
-else if(view==='monat'){let c=['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')+'<i></i>'.repeat((day(a).getDay()+6)%7),l='';for(let k=a;k<=b;k=add(k,1)){c+=cell(k);if(days[k]||holiday(k))l+=row(k)}
-h=`<div class="two m"><div class="card cal">${c}</div><div><h3>Einträge im ${fmt(at,{month:'long'})}</h3><div class="card list">${l||'<p class="empty">Noch keine Einträge. Tippe im Kalender auf einen Tag.</p>'}</div></div></div>`}
+else if(view==='monat'){let hs='',c=['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')+'<i></i>'.repeat((day(a).getDay()+6)%7),l='';for(let k=a;k<=b;k=add(k,1)){c+=cell(k);if(holiday(k))hs+=`<p><b>${fmt(k,{weekday:'short',day:'numeric',month:'numeric'})}</b> ${holiday(k)}</p>`;if(days[k]||holiday(k))l+=row(k)}
+h=`<div class="two m"><div class="card cal">${c}${hs&&`<div class="hol">${hs}</div>`}</div><div><h3>Einträge im ${fmt(at,{month:'long'})}</h3><div class="card list">${l||'<p class="empty">Noch keine Einträge. Tippe im Kalender auf einen Tag.</p>'}</div></div></div>`}
 else{h='<div id="months">';for(let i=0;i<12;i++){const k=at.slice(0,5)+p2(i+1)+'-01',m=stats(k,mEnd(k));h+=`<button data-m="${k}"><span>${fmt(k,{month:'long'})}</span><strong class="${m.n?cl(m.diff):''}">${m.n?df(m.diff):'–'}</strong><small>${hm(m.ist)} von ${hm(m.soll)}</small><span class="track"><i style="width:${m.soll?Math.min(100,m.ist/m.soll*100):0}%"></i></span></button>`}h+='</div>'}
 $('main').innerHTML=h;if(fk||fm)$('main').querySelector(fk?`[data-k="${fk}"]`:`[data-m="${fm}"]`)?.focus({preventScroll:true});
 $('hint').textContent='Plus/Minus zählt nur eingetragene Tage bis heute. Krank, Urlaub und Feiertage zählen als voller Arbeitstag.'+(cfg.start?` Dein Übertrag von ${df(cfg.start)} steckt im Gesamtstand ganz oben.`:'')};
