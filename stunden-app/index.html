@@ -616,6 +616,8 @@ db.doc('einstellungen/app').onSnapshot(s=>{cfg={...STD,...(s.exists?s.data():{})
 if(!cfg.vorgabe&&cfg.von==='08:00'&&cfg.bis==='16:30'&&cfg.pause===30)for(const i of['von','bis','pause','fr'])cfg[i]=STD[i];if(!s.metadata.fromCache)b=true;got()},err)};
 // Installierte App: beim Öffnen und Zurückkehren nach einer neuen Version sehen und sie laden, sobald nichts offen ist
 const mine=document.querySelector('meta[name=app-version]').content;let fresh='',checked=0;
+// Nach einem Update gleich den passenden Zettel-Leser holen, damit er auch offline zur App passt
+if(local&&navigator.serviceWorker?.controller)setTimeout(async()=>{try{if(localStorage.getItem('stunden-app-leser')===mine)return;const r=await fetch('leser.js');if(r.ok){await r.arrayBuffer();localStorage.setItem('stunden-app-leser',mine)}}catch{}},1500);
 const renew=()=>{if(!fresh||document.querySelector('dialog[open]')||busy)return;try{if(sessionStorage.getItem('stunden-versuch')===fresh)return;sessionStorage.setItem('stunden-versuch',fresh);sessionStorage.setItem('stunden-update','1')}catch{return}location.reload()};
 const check=async()=>{if(!self_hosted||document.hidden||Date.now()-checked<6e4)return;checked=Date.now();try{const x=await fetch('./',{cache:'no-store'});if(!x.ok)return;const v=/name="app-version" content="([^"]+)"/.exec(await x.text())?.[1];if(v&&v!==mine){fresh=v;renew()}}catch{}};
 const self_hosted=local;if(self_hosted){try{if(sessionStorage.getItem('stunden-update')){sessionStorage.removeItem('stunden-update');setTimeout(()=>tell('App wurde aktualisiert'),500)}}catch{}
