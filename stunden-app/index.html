@@ -3,7 +3,7 @@
 <title>Meine Arbeitsstunden</title>
 <meta name="claude:search" content="Persönliche Stunden-App auf Deutsch im iOS-Stil: Startanimation mit Uhr und Monatskalender mit Plus und Minus je Tag, dazu Wochen- und Jahresübersicht. Ein Menü für den Tag lässt sich von links hereinziehen. Man trägt Montage-Tage, Beginn, Ende und Pause ein, außerdem Urlaub, Krankheit, Feiertage und Überstundenabbau. Rechnet alles gegen die Wochenstunden. Auch: Zeiterfassung, Stundenzettel, Arbeitszeitkonto, timesheet.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="2026-12-25.4"><!-- bei jeder Änderung hochzählen, sonst lädt die installierte App nicht von selbst neu -->
+<meta name="app-version" content="2026-12-25.5"><!-- bei jeder Änderung hochzählen, sonst lädt die installierte App nicht von selbst neu -->
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stunden">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
@@ -16,19 +16,21 @@
    fr:{von,bis,pause} oder null (übliche Zeiten am Freitag), feiertage:"by"|"by-ohne"|"de", vorgabe:2}
  Krank, Urlaub und Feiertag zählen als voller Arbeitstag (Wochenstunden / 5). Gesetzliche Feiertage kommen automatisch, ohne Dokument. Ausgleich zieht einen Tagessoll ab. -->
 <style>
-:root{color-scheme:light;--or:#ff9500;--ort:#a34f00;--bg:#f2f2f7;--sheet:#f2f2f7;--card:#fff;--ink:#000;--soft:#636368;--line:#d8d8dc;--fill:#e6e6eb;--seg:#fff;--blue:#0066d6;--btn:#0071eb;--pos:#1c7a35;--neg:#cc0014;--posbg:#dcf5e2;--negbg:#ffe1df;--freebg:#dcebff}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--or:#ff9f0a;--ort:#ffb340;--bg:#000;--sheet:#101012;--card:#1c1c1e;--ink:#fff;--soft:#a1a1a8;--line:#38383a;--fill:#2c2c2e;--seg:#636366;--blue:#3d9bff;--btn:#0a73e8;--pos:#30d158;--neg:#ff6961;--posbg:#12351c;--negbg:#431917;--freebg:#122c4a}}
-:root[data-theme=dark]{color-scheme:dark;--or:#ff9f0a;--ort:#ffb340;--bg:#000;--sheet:#101012;--card:#1c1c1e;--ink:#fff;--soft:#a1a1a8;--line:#38383a;--fill:#2c2c2e;--seg:#636366;--blue:#3d9bff;--btn:#0a73e8;--pos:#30d158;--neg:#ff6961;--posbg:#12351c;--negbg:#431917;--freebg:#122c4a}
+:root{color-scheme:light;--sun:0;--or:#ff9500;--ort:#a34f00;--bg:#f2f2f7;--sheet:#f2f2f7;--card:#fff;--ink:#000;--soft:#636368;--line:#d8d8dc;--fill:#e6e6eb;--seg:#fff;--blue:#0066d6;--btn:#0071eb;--pos:#1c7a35;--neg:#cc0014;--posbg:#dcf5e2;--negbg:#ffe1df;--freebg:#dcebff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--sun:1;--or:#ff9f0a;--ort:#ffb340;--bg:#000;--sheet:#101012;--card:#1c1c1e;--ink:#fff;--soft:#a1a1a8;--line:#38383a;--fill:#2c2c2e;--seg:#636366;--blue:#3d9bff;--btn:#0a73e8;--pos:#30d158;--neg:#ff6961;--posbg:#12351c;--negbg:#431917;--freebg:#122c4a}}
+:root[data-theme=dark]{color-scheme:dark;--sun:1;--or:#ff9f0a;--ort:#ffb340;--bg:#000;--sheet:#101012;--card:#1c1c1e;--ink:#fff;--soft:#a1a1a8;--line:#38383a;--fill:#2c2c2e;--seg:#636366;--blue:#3d9bff;--btn:#0a73e8;--pos:#30d158;--neg:#ff6961;--posbg:#12351c;--negbg:#431917;--freebg:#122c4a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html:has(dialog[open]){overflow:hidden}button,label{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 .wrap{touch-action:pan-y pinch-zoom;max-width:1000px;margin:auto;padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(108px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-h1,h2,h3,p{margin:0}h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;flex:1}h2{font-size:22px;font-weight:700;letter-spacing:-.01em}h3{font-size:20px;font-weight:700;margin:4px 0 8px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,9vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.1;flex:1}h2{font-size:22px;font-weight:700;letter-spacing:-.01em}h3{font-size:20px;font-weight:700;margin:4px 0 8px}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px;padding:0}
 button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .bar,.nav{display:flex;align-items:center;gap:10px}
 .round{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--blue);display:grid;place-items:center;flex:none}
 .round svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#theme{position:relative}#theme svg{position:absolute;inset:0;margin:auto;transition:transform .5s cubic-bezier(.3,1.35,.5,1),opacity .3s}#theme .so{opacity:var(--sun);transform:rotate(calc((1 - var(--sun))*-120deg)) scale(calc(.4 + .6*var(--sun)))}#theme .lu{opacity:calc(1 - var(--sun));transform:rotate(calc(var(--sun)*120deg)) scale(calc(1 - .6*var(--sun)))}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 .round.go{background:var(--btn);color:#fff}
 .card{background:var(--card);border-radius:20px;padding:18px}
 #saldo{font-size:clamp(52px,15vw,76px);font-weight:700;letter-spacing:-.04em;line-height:1.05}
@@ -123,13 +125,13 @@ const Design=(()=>{const R=document.documentElement,K='stunden-app-design',M=[..
 try{v=localStorage.getItem(K)||''}catch{}if(v!=='light'&&v!=='dark')v='';
 const apply=()=>{const t=v||host;if(t){if(R.dataset.theme!==t)R.dataset.theme=t}else delete R.dataset.theme;M.forEach((m,i)=>m.content=C[t==='light'?0:t==='dark'?1:i])};
 new MutationObserver(()=>{const t=R.dataset.theme;if(t!==(v||host)){host=t;apply()}}).observe(R,{attributes:true,attributeFilter:['data-theme']});apply();
-return{get:()=>v,set:x=>{v=x;apply();try{x?localStorage.setItem(K,x):localStorage.removeItem(K);return true}catch{return false}}}})();</script>
+return{get:()=>v,dark:()=>(v||host||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark',set:x=>{v=x;apply();try{x?localStorage.setItem(K,x):localStorage.removeItem(K);return true}catch{return false}}}})();</script>
 </head><body><div id="splash" aria-hidden="true"><svg viewBox="-60 -60 120 120"><circle class="wave" r="56"/><circle class="ring" r="56"/><circle class="face" r="50"/><path class="tick" d="M0-40v-5" transform="rotate(0)"/><path class="tick" d="M0-40v-5" transform="rotate(30)"/><path class="tick" d="M0-40v-5" transform="rotate(60)"/><path class="tick" d="M0-40v-5" transform="rotate(90)"/><path class="tick" d="M0-40v-5" transform="rotate(120)"/><path class="tick" d="M0-40v-5" transform="rotate(150)"/><path class="tick" d="M0-40v-5" transform="rotate(180)"/><path class="tick" d="M0-40v-5" transform="rotate(210)"/><path class="tick" d="M0-40v-5" transform="rotate(240)"/><path class="tick" d="M0-40v-5" transform="rotate(270)"/><path class="tick" d="M0-40v-5" transform="rotate(300)"/><path class="tick" d="M0-40v-5" transform="rotate(330)"/><path class="hand hour" d="M0 0v-22"/><path class="hand min" d="M0 0v-34"/><circle r="5" fill="#0060df"/></svg><div><p>Krischs</p><p>Arbeitsstunden</p></div></div>
 <script>{const s=document.getElementById('splash');let i=0;const off=()=>s.remove();
 // Nach einer Aktualisierung im selben Fenster nicht noch einmal zeigen
 let up=false;try{up=!!sessionStorage.getItem('stunden-update')}catch{}
 if(up||window.claude?.hot?.data?.at)off();else{for(const p of s.querySelectorAll('p'))p.innerHTML=[...p.textContent].map(c=>`<span style="--i:${i++}">${c}</span>`).join('');s.onclick=off;s.onanimationend=e=>{if(e.target===s)off()}}}</script><div class="wrap">
-<header class="bar"><h1>Stunden</h1><button class="round" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><button class="round go" id="plus" aria-label="Heute eintragen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+<header class="bar"><h1>Stunden</h1><button class="round" id="theme" aria-label="Zwischen hell und dunkel wechseln"><svg class="so" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg><svg class="lu" viewBox="0 0 24 24"><path d="M20 14.2A8.3 8.3 0 019.8 4 8.3 8.3 0 1020 14.2z"/></svg></button><button class="round" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><button class="round go" id="plus" aria-label="Heute eintragen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
 <section class="card"><p id="stext" role="status">Wird geladen</p><div id="saldo">…</div><button id="open" hidden></button><p id="note" class="hint" style="padding:6px 0 0" hidden>Ohne Anmeldung: Deine Stunden werden nur in diesem Browser gespeichert.</p></section>
 <div class="seg" id="seg" role="group" aria-label="Ansicht"><button data-v="woche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Woche</button><button data-v="monat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Monat</button><button data-v="jahr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V5M19 20v-9"/></svg>Jahr</button></div>
 <div class="nav"><h2 id="title"></h2><button id="now">Heute</button><button class="round" id="prev" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="round" id="next" aria-label="Weiter"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -279,7 +281,11 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>hide(b.closes
 $('fd').onclose=()=>dirty=false;$('sd').onclose=()=>sdirty=false;
 for(const d of[$('fd'),$('sd')])d.onclick=v=>{if(v.target===d&&!dirty&&!sdirty)hide(d)};
 const drawDesign=()=>$('design').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===Design.get()));drawDesign();
-$('design').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const ok=Design.set(b.dataset.d);drawDesign();if(!ok)tell('Das Design gilt nur, bis du die App schließt. Der Speicher ist gesperrt.')};
+const setDesign=x=>{const ok=Design.set(x);drawDesign();if(!ok)tell('Das Design gilt nur, bis du die App schließt. Der Speicher ist gesperrt.')};
+$('design').onclick=e=>{const b=e.target.closest('[data-d]');if(b)setDesign(b.dataset.d)};
+// Neues Design breitet sich als Kreis vom Knopf aus, wo der Browser das kann
+$('theme').onclick=()=>{const go=()=>setDesign(Design.dark()?'light':'dark');if(calm.matches||!document.startViewTransition)return go();const q=$('theme').getBoundingClientRect(),x=q.x+q.width/2,y=q.y+q.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+const t=document.startViewTransition(go);t.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:550,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})};
 $('mok').onclick=()=>mode(false);
 $('gear').onclick=()=>{fillSet();show($('sd'))};$('plus').onclick=()=>edit(today());
 $('main').onclick=v=>{const b=v.target.closest('[data-k],[data-m],[data-mm]');if(!b)return;if(b.dataset.mm)mode(true);else if(mm&&b.closest('.cal'))mark(b.dataset.k);else if(b.dataset.k)edit(b.dataset.k);else{view='monat';at=b.dataset.m;drawView();scrollTo(0,0);turn(0)}};
